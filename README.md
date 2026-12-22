@@ -1,6 +1,6 @@
 # Semáforo de Alimentos AR (v1 Pública)
 
-**Aplicación pública en vivo:** https://semaforo-alimentos-ar-rdnqmwdrca-nw.a.run.app
+**Aplicación pública en vivo:** https://sem-ar.cloud.run *(también disponible en https://semaforo-alimentos-ar-rdnqmwdrca-nw.a.run.app)*
 
 Aplicación web gratuita, accesible y **100% anónima** pensada para **personas mayores y familias en Argentina**, que permite evaluar de forma clara si un alimento conviene según sus condiciones de salud (**hipertensión, diabetes, hipotiroidismo, celiaquía/Sin TACC y colesterol**) y los **sellos negros de la Ley N.° 27.642**.
 
