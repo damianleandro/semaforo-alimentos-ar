@@ -20,6 +20,11 @@ import {
 } from '../firebase';
 import { parseOcrLabelText } from '../engine/evaluator';
 import { notifyScanSuccess } from '../utils/accessibility';
+import {
+  isReadableOcrText,
+  preprocessImageForOcr,
+  sanitizeReadableOcrText
+} from '../utils/imagePreprocess';
 import type { LabelPrefill, ProductData, SelloLey27642 } from '../types';
 import { SELLO_LABELS } from '../types';
 
@@ -239,11 +244,16 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
     setLabelPreviewUrl(URL.createObjectURL(file));
 
     setOcrLoading(true);
-    setOcrStatus('Leyendo la tabla nutricional en tu dispositivo (puede tardar unos segundos)...');
+    setOcrStatus('Mejorando nitidez y leyendo la tabla nutricional en tu dispositivo...');
     try {
-      const Tesseract = await import('tesseract.js');
-      const result = await Tesseract.recognize(file, 'spa');
-      const extracted = parseOcrLabelText(result.data.text || '');
+      const [processedBlob, Tesseract] = await Promise.all([
+        preprocessImageForOcr(file),
+        import('tesseract.js')
+      ]);
+      const result = await Tesseract.recognize(processedBlob, 'spa');
+      const rawText = result.data.text || '';
+      const confidence = Number(result.data.confidence || 0);
+      const extracted = parseOcrLabelText(rawText);
 
       let foundCount = 0;
       if (extracted.sodio_mg_100g !== null) {
@@ -277,15 +287,28 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
         setSellos((prev) => Array.from(new Set([...prev, ...extracted.sellos_ley_27642])));
         foundCount += 1;
       }
-      if (extracted.ingredientes_texto) {
-        setIngredientes(extracted.ingredientes_texto);
+
+      const readableIngredients =
+        extracted.ingredientes_texto && isReadableOcrText(extracted.ingredientes_texto, confidence);
+
+      if (readableIngredients) {
+        setIngredientes(sanitizeReadableOcrText(extracted.ingredientes_texto));
       }
+
       setUsedOcr(true);
-      setOcrStatus(
-        foundCount > 0
-          ? `¡Listo! Detectamos ${foundCount} dato(s) de la etiqueta. Revisalos debajo y tocá para ver el semáforo o sumarlo a la base comunitaria.`
-          : 'Foto procesada. Si algún número salió borroso, podés corregirlo o marcar los sellos negros debajo.'
-      );
+      if (foundCount > 0) {
+        setOcrStatus(
+          `¡Listo! Detectamos ${foundCount} dato(s) de la etiqueta. Revisalos debajo y tocá para ver el semáforo o sumarlo a la base comunitaria.`
+        );
+      } else if (readableIngredients) {
+        setOcrStatus(
+          'Leímos los ingredientes de la foto. Completá sodio o azúcares (o marcá los sellos negros) debajo.'
+        );
+      } else {
+        setOcrStatus(
+          'La foto salió con reflejo, poca luz o algo movida y no pudimos leer el texto con seguridad (evitamos cargar texto confuso). Probá sacarla más de cerca sin brillo, o marcá los sellos negros debajo.'
+        );
+      }
     } catch {
       setOcrStatus('No pudimos leer bien el texto de la foto. Probá con mejor luz o cargá los valores y sellos negros debajo.');
     } finally {

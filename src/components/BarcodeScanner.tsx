@@ -194,14 +194,38 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+      const constraintTiers: MediaStreamConstraints[] = [
+        {
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
         },
-        audio: false
-      });
+        {
+          video: { facingMode: 'environment' },
+          audio: false
+        },
+        {
+          video: true,
+          audio: false
+        }
+      ];
+
+      let stream: MediaStream | null = null;
+      let lastCamErr: unknown = null;
+      for (const constraints of constraintTiers) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          break;
+        } catch (err) {
+          lastCamErr = err;
+        }
+      }
+      if (!stream) {
+        throw lastCamErr || new Error('No se pudo obtener video de la cámara');
+      }
 
       streamRef.current = stream;
       setCameraActive(true);
@@ -333,12 +357,27 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           scanningBusyRef.current = false;
         }
       }, 200);
-    } catch {
+    } catch (err: unknown) {
       stopCamera();
       setStatusMsg(null);
-      setCameraError(
-        'No pudimos abrir la cámara en vivo (verificá el permiso en tu celular). Probá con "Sacar foto al código de barras" o escribí el número.'
-      );
+      const errName =
+        typeof err === 'object' && err !== null && 'name' in err
+          ? String((err as { name?: unknown }).name)
+          : '';
+
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        setCameraError(
+          'El permiso de cámara está bloqueado. Si abriste este enlace desde WhatsApp, tocá los 3 puntitos arriba y elegí "Abrir en Chrome / navegador". También podés usar "Sacar foto al código de barras" o escribir el número.'
+        );
+      } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+        setCameraError(
+          'La cámara está siendo usada por otra aplicación. Cerrala o usá el botón "Sacar foto al código de barras" debajo.'
+        );
+      } else {
+        setCameraError(
+          'No pudimos abrir la cámara en vivo en este navegador. Usá el botón "Sacar foto al código de barras" (funciona con la cámara nativa) o escribí el número debajo.'
+        );
+      }
     }
   };
 
