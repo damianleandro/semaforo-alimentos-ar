@@ -19,7 +19,7 @@ import { LabelAnalyzer } from './components/LabelAnalyzer';
 import { VerdictCard } from './components/VerdictCard';
 import { FeedbackPortal } from './components/FeedbackPortal';
 import { isSpeechSupported, stopSpeaking } from './utils/accessibility';
-import type { LocalProfile, ProductData } from './types';
+import type { LabelPrefill, LocalProfile, ProductData } from './types';
 import { CONDITION_META, GITHUB_REPO_URL } from './types';
 
 const PROFILE_STORAGE_KEY = 'semaforo_alimentos_ar_perfil_v1';
@@ -89,7 +89,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('scan');
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
-  const [labelPrefillBarcode, setLabelPrefillBarcode] = useState('');
+  const [labelPrefill, setLabelPrefill] = useState<LabelPrefill>({});
   const [feedbackPrefill, setFeedbackPrefill] = useState<{ barcode: string; note: string }>({
     barcode: '',
     note: ''
@@ -377,7 +377,7 @@ export function App() {
                   onKeyDown={(e) => handleTabKeyDown(e, 1)}
                 >
                   <FileSearch size={22} aria-hidden="true" />
-                  <span>Etiqueta o sellos</span>
+                  <span>Código + Foto</span>
                 </button>
 
                 <button
@@ -405,9 +405,9 @@ export function App() {
                   stopSpeaking();
                   setSelectedProduct(null);
                 }}
-                onGoToLabelPhoto={(code) => {
+                onGoToLabelPhoto={(prefill) => {
                   stopSpeaking();
-                  setLabelPrefillBarcode(code);
+                  setLabelPrefill(prefill);
                   setSelectedProduct(null);
                   setActiveTab('label');
                 }}
@@ -432,8 +432,11 @@ export function App() {
                 profile={profile}
                 recentProducts={recentProducts}
                 onSelectProduct={handleSelectProduct}
-                onBarcodeNotFound={(code) => {
-                  setLabelPrefillBarcode(code);
+                onOpenBarcodePlusPhoto={(code) => {
+                  stopSpeaking();
+                  setLabelPrefill(code ? { barcode: code } : {});
+                  setSelectedProduct(null);
+                  setActiveTab('label');
                 }}
               />
             </div>
@@ -445,7 +448,7 @@ export function App() {
               hidden={activeTab !== 'label'}
             >
               <LabelAnalyzer
-                initialBarcode={labelPrefillBarcode}
+                prefill={labelPrefill}
                 onEvaluateProduct={handleSelectProduct}
               />
             </div>

@@ -12,7 +12,7 @@ import {
   VolumeX
 } from 'lucide-react';
 import { isSpeechSupported, speakVerdict, stopSpeaking } from '../utils/accessibility';
-import type { ConditionEvaluation, ProductData, TrafficLightLevel, VerdictResult } from '../types';
+import type { ConditionEvaluation, LabelPrefill, ProductData, TrafficLightLevel, VerdictResult } from '../types';
 import { SELLO_LABELS } from '../types';
 
 interface VerdictCardProps {
@@ -20,7 +20,7 @@ interface VerdictCardProps {
   verdict: VerdictResult;
   autoSpeak: boolean;
   onScanAnother: () => void;
-  onGoToLabelPhoto: (barcode: string) => void;
+  onGoToLabelPhoto: (prefill: LabelPrefill) => void;
   onReportIssue: (barcode: string, productName: string) => void;
 }
 
@@ -188,14 +188,33 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
         )}
 
         {verdict.level === 'gris' && (
-          <button
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={() => onGoToLabelPhoto(product.codigo_barras === 'MANUAL' ? '' : product.codigo_barras)}
-          >
-            <Camera size={24} aria-hidden="true" />
-            Sacar foto a la tabla nutricional o cargar sellos
-          </button>
+          <div className="missing-cta-card">
+            <p style={{ margin: '0 0 0.7rem', fontWeight: 700 }}>
+              Faltan datos de la tabla nutricional para darte un semáforo seguro. Sacale una foto a la
+              etiqueta para evaluarlo ahora y sumarlo a la base comunitaria:
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() =>
+                onGoToLabelPhoto({
+                  barcode: product.codigo_barras === 'MANUAL' ? '' : product.codigo_barras,
+                  nombre: product.nombre_producto,
+                  marca: product.marca
+                })
+              }
+            >
+              <Camera size={24} aria-hidden="true" />
+              Sacar foto a la tabla nutricional y completarlo
+            </button>
+          </div>
+        )}
+
+        {product.estado_revision === 'pendiente_revision' && (
+          <div className="alert-box" role="note" style={{ marginBlock: 0 }}>
+            <strong>Aporte comunitario (pendiente de validación):</strong> los datos de esta etiqueta
+            fueron sumados por la comunidad. Verificá siempre los valores en el envase.
+          </div>
         )}
 
         {(octogonos.length > 0 || leyendas.length > 0) && (
@@ -284,11 +303,15 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
               Código: {product.codigo_barras || 'Sin código'} · Origen:{' '}
               {product.fuente === 'openfoodfacts'
                 ? 'Open Food Facts Argentina'
-                : product.fuente === 'catalogo_ar'
-                  ? 'Catálogo de referencia AR'
-                  : product.fuente === 'foto_ocr'
-                    ? 'Lectura de foto (OCR)'
-                    : 'Carga manual de etiqueta'}
+                : product.fuente === 'openfoodfacts_world'
+                  ? 'Open Food Facts Mundial'
+                  : product.fuente === 'catalogo_externo'
+                    ? 'Catálogo externo (sin tabla nutricional aún)'
+                    : product.fuente === 'catalogo_ar'
+                      ? 'Catálogo de referencia AR'
+                      : product.fuente === 'foto_ocr'
+                        ? 'Foto de etiqueta (OCR comunitario)'
+                        : 'Carga manual de etiqueta'}
             </p>
           </div>
         </details>

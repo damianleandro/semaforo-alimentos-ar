@@ -1283,3 +1283,69 @@ dialog h1 {
     animation: none !important;
   }
 }
+
+/* 2-Step Barcode + Nutrition Table Photo Wizard & Missing Barcode CTA */
+.community-intro-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  border: 2px solid var(--primary);
+  color: var(--primary-hover);
+  margin-block-end: 1.15rem;
+  font-size: 0.94rem;
+}
+
+.wizard-step-card {
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  background: var(--surface-subtle);
+  margin-block-end: 1.15rem;
+}
+
+.wizard-step-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.label-photo-preview {
+  margin-top: 0.85rem;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  background: #141a18;
+  max-height: 220px;
+}
+
+.label-photo-preview img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.missing-cta-card {
+  margin-top: 0.85rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-md);
+  background: var(--yellow-card);
+  border: 3px solid var(--yellow-border);
+  color: var(--yellow-ink);
+}

@@ -24,6 +24,14 @@ export type SelloLey27642 =
   | 'CONTIENE_EDULCORANTES'
   | 'CONTIENE_CAFEINA';
 
+export type ProductSource =
+  | 'openfoodfacts'
+  | 'openfoodfacts_world'
+  | 'catalogo_externo'
+  | 'catalogo_ar'
+  | 'foto_ocr'
+  | 'manual';
+
 export interface ProductData {
   codigo_barras: string;
   nombre_producto: string;
@@ -39,9 +47,15 @@ export interface ProductData {
   calorias_kcal_100g?: number | null;
   ingredientes_texto?: string;
   sellos_ley_27642: SelloLey27642[];
-  fuente: 'openfoodfacts' | 'catalogo_ar' | 'foto_ocr' | 'manual';
+  fuente: ProductSource;
   estado_revision?: 'verificado' | 'pendiente_revision';
   fecha_actualizacion?: string;
+}
+
+export interface LabelPrefill {
+  barcode?: string;
+  nombre?: string;
+  marca?: string;
 }
 
 export type TrafficLightLevel = 'verde' | 'amarillo' | 'rojo' | 'gris';
@@ -82,18 +96,6 @@ export interface FeedbackItem {
   barcodeRef?: string;
   isPublic: boolean;
   createdAt: string;
-}
-
-export interface ProductReportInput {
-  codigo_barras?: string;
-  nombre_producto: string;
-  marca?: string;
-  sodio_mg_100g?: number | null;
-  azucares_g_100g?: number | null;
-  grasas_saturadas_g_100g?: number | null;
-  ingredientes_texto?: string;
-  sellos_ley_27642: SelloLey27642[];
-  fuente: 'foto_ocr' | 'manual';
 }
 
 export const GITHUB_REPO_URL = 'https://github.com/damianleandro/semaforo-alimentos-ar';

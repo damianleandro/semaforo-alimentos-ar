@@ -17,7 +17,7 @@ interface BarcodeScannerProps {
   profile: LocalProfile;
   recentProducts: ProductData[];
   onSelectProduct: (product: ProductData) => void;
-  onBarcodeNotFound: (barcode: string) => void;
+  onOpenBarcodePlusPhoto: (barcode?: string) => void;
 }
 
 interface NativeBarcodeDetector {
@@ -36,10 +36,11 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   profile,
   recentProducts,
   onSelectProduct,
-  onBarcodeNotFound
+  onOpenBarcodePlusPhoto
 }) => {
   const [barcodeInput, setBarcodeInput] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  const [missingBarcode, setMissingBarcode] = useState<string | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraSlowTip, setCameraSlowTip] = useState(false);
@@ -139,7 +140,8 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
     }
 
     setErrorMsg(null);
-    setStatusMsg(`Buscando código ${clean}...`);
+    setMissingBarcode(null);
+    setStatusMsg(`Buscando código ${clean} en múltiples bases...`);
     setLoading(true);
     try {
       const res = await fetch(`/api/products/${encodeURIComponent(clean)}`);
@@ -149,15 +151,15 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
         onSelectProduct(data.product);
       } else {
         setStatusMsg(null);
+        setMissingBarcode(clean);
         setErrorMsg(
           data.message ||
-            'Este código todavía no está cargado. Podés sacar una foto de la etiqueta o marcar sus sellos negros.'
+            'Este código todavía no existe en nuestras bases. Podés sacar una foto de la tabla nutricional para evaluarlo ahora y sumarlo a la base comunitaria.'
         );
-        onBarcodeNotFound(clean);
       }
     } catch {
       setStatusMsg(null);
-      setErrorMsg('No pudimos consultar el código en este momento. Probá con la pestaña "Etiqueta o sellos".');
+      setErrorMsg('No pudimos consultar el código en este momento. Probá con "Código + Foto de tabla nutricional".');
     } finally {
       setLoading(false);
     }
@@ -599,11 +601,42 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           {statusMsg && <p style={{ margin: 0, fontWeight: 700, color: 'var(--primary)' }}>{statusMsg}</p>}
         </div>
 
-        {errorMsg && (
-          <div className="alert-box alert-error" role="alert">
-            {errorMsg}
+        {missingBarcode ? (
+          <div className="missing-cta-card" role="status">
+            <p style={{ margin: '0 0 0.45rem', fontWeight: 800, fontSize: '1.05rem' }}>
+              El código {missingBarcode} todavía no está en nuestras bases
+            </p>
+            <p style={{ margin: '0 0 0.85rem' }}>
+              Sacale una foto a la tabla nutricional para ver tu semáforo ahora y sumarlo a la base
+              comunitaria para que otras personas ya lo encuentren.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => onOpenBarcodePlusPhoto(missingBarcode)}
+            >
+              <Camera size={24} aria-hidden="true" />
+              Sacar foto a la tabla nutricional y sumarlo
+            </button>
           </div>
+        ) : (
+          errorMsg && (
+            <div className="alert-box alert-error" role="alert">
+              {errorMsg}
+            </div>
+          )
         )}
+
+        <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border)' }}>
+          <button
+            type="button"
+            className="btn btn-soft btn-lg"
+            onClick={() => onOpenBarcodePlusPhoto(barcodeInput.replace(/\D/g, '') || undefined)}
+          >
+            <Camera size={22} aria-hidden="true" />
+            Escanear código + Foto de tabla nutricional (sumar producto)
+          </button>
+        </div>
 
         {searchResults && (
           <div style={{ marginTop: '1rem' }}>

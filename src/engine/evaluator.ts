@@ -472,7 +472,11 @@ export function evaluateProduct(product: ProductData, profile: LocalProfile): Ve
 export function parseOcrLabelText(rawText: string): {
   sodio_mg_100g: number | null;
   azucares_g_100g: number | null;
+  carbohidratos_g_100g: number | null;
+  fibra_g_100g: number | null;
   grasas_saturadas_g_100g: number | null;
+  calorias_kcal_100g: number | null;
+  porcion_gramos: number | null;
   sellos_ley_27642: SelloLey27642[];
   ingredientes_texto: string;
 } {
@@ -499,8 +503,20 @@ export function parseOcrLabelText(rawText: string): {
   const azucares = parseDecimal(
     norm.match(/azucares(?:\s+totales)?\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*g/)
   );
+  const carbohidratos = parseDecimal(
+    norm.match(/(?:carbohidratos|hidratos\s+de\s+carbono)\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*g/)
+  );
+  const fibra = parseDecimal(
+    norm.match(/fibra(?:\s+alimentaria)?\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*g/)
+  );
   const grasasSat = parseDecimal(
     norm.match(/grasas?\s+saturadas?\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*g/)
+  );
+  const calorias = parseDecimal(
+    norm.match(/(?:valor\s+energetico|energia|calorias)\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*kcal/)
+  );
+  const porcion = parseDecimal(
+    norm.match(/porcion\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/)
   );
 
   const sellos = new Set<SelloLey27642>();
@@ -523,7 +539,11 @@ export function parseOcrLabelText(rawText: string): {
   return {
     sodio_mg_100g: sodio,
     azucares_g_100g: azucares,
+    carbohidratos_g_100g: carbohidratos,
+    fibra_g_100g: fibra,
     grasas_saturadas_g_100g: grasasSat,
+    calorias_kcal_100g: calorias,
+    porcion_gramos: porcion,
     sellos_ley_27642: Array.from(sellos),
     ingredientes_texto: ingredientes
   };
