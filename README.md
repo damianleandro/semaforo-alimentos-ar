@@ -11,10 +11,10 @@ Aplicación web gratuita, accesible y **100% anónima** pensada para **personas 
 ## Qué incluye esta primera versión pública
 
 - **Perfil anónimo local-first (sin registro ni datos personales):** Al ingresar se eligen las condiciones de salud en botones grandes y claros (incluyendo recordatorio opcional para quienes toman **levotiroxina**). Todo se guarda únicamente en el navegador del dispositivo, con botones visibles para **Cambiar mis condiciones** y **Borrar mis datos de este celular**.
-- **Escáner de código de barras y buscador (Argentina):** Cámara en vivo o ingreso manual de códigos (`779...`), integrado con **Open Food Facts Argentina** y ejemplos precargados de góndola para probar en un toque.
+- **Escáner de código de barras 1D y buscador (Argentina):** Lector optimizado para barras de supermercado (`EAN-13/EAN-8/UPC`) con soporte nativo `BarcodeDetector` + ZXing 1D, **opción de sacar foto fija al código de barras** (ideal para manos con temblor o poca estabilidad), control de linterna e ingreso manual (`779...`) conectado con **Open Food Facts Argentina**.
 - **Lector de etiqueta y sellos negros (Ley N.° 27.642):** Foto de la tabla nutricional procesada localmente en el dispositivo (OCR) y selector visual de los octógonos negros.
-- **Semáforo simple y lenguaje cotidiano:** Veredicto grande (`PODÉS CONSUMIRLO`, `CON MODERACIÓN`, `MEJOR EVITARLO`, `FALTA INFORMACIÓN`), explicación en una sola frase en español rioplatense, sugerencia práctica de góndola y detalles desplegables de la etiqueta. Nunca asume "verde" cuando falta un nutriente crítico.
-- **Accesibilidad para personas mayores:** Tipografía de alta legibilidad (*Atkinson Hyperlegible Next*), modo de letra grande (`A+`), contraste alto y botones táctiles grandes.
+- **Semáforo sobresaliente y recuadros por condición:** Veredicto grande con semáforo visual (`PODÉS CONSUMIRLO`, `CON MODERACIÓN`, `MEJOR EVITARLO`, `FALTA INFORMACIÓN`) y **recuadros destacados por color para cada condición elegida**, explicación en español rioplatense, sugerencia de góndola y detalles numéricos desplegables. Nunca asume "verde" cuando falta un nutriente crítico.
+- **Accesibilidad pensada para personas mayores y con discapacidades:** Lectura en voz alta (`es-AR`) manual o automática, barra de **Alto Contraste** + 3 tamaños de letra (`Normal`, `Grande`, `Extra grande`) con soporte `forced-colors`, e **historial reciente local** con confirmación por sonido y vibración al escanear.
 - **Feedback y mejoras abiertas:** Muro comunitario de comentarios dentro de la app + plantillas de Issues en este repositorio para reportar productos, mejoras de uso o revisiones nutricionales.
 
 ---

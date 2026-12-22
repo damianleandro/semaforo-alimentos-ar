@@ -8,7 +8,9 @@ import {
   Trash2,
   BookOpenCheck,
   ExternalLink,
-  Check
+  Check,
+  Contrast,
+  Volume2
 } from 'lucide-react';
 import { evaluateProduct, RULES_CONFIG } from './engine/evaluator';
 import { OnboardingProfile } from './components/OnboardingProfile';
@@ -16,13 +18,22 @@ import { BarcodeScanner } from './components/BarcodeScanner';
 import { LabelAnalyzer } from './components/LabelAnalyzer';
 import { VerdictCard } from './components/VerdictCard';
 import { FeedbackPortal } from './components/FeedbackPortal';
+import { isSpeechSupported, stopSpeaking } from './utils/accessibility';
 import type { LocalProfile, ProductData } from './types';
 import { CONDITION_META, GITHUB_REPO_URL } from './types';
 
 const PROFILE_STORAGE_KEY = 'semaforo_alimentos_ar_perfil_v1';
-const LARGE_TEXT_KEY = 'semaforo_alimentos_ar_letra_grande_v1';
+const RECENT_STORAGE_KEY = 'semaforo_alimentos_ar_recientes_v1';
+const A11Y_PREFS_KEY = 'semaforo_alimentos_ar_a11y_v1';
 
 type ActiveTab = 'scan' | 'label' | 'feedback';
+type TextScale = 'normal' | 'large' | 'xlarge';
+
+interface A11yPrefs {
+  textScale: TextScale;
+  highContrast: boolean;
+  autoSpeak: boolean;
+}
 
 function loadLocalProfile(): LocalProfile | null {
   try {
@@ -41,16 +52,40 @@ function loadLocalProfile(): LocalProfile | null {
   }
 }
 
+function loadRecentProducts(): ProductData[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadA11yPrefs(): A11yPrefs {
+  try {
+    const raw = window.localStorage.getItem(A11Y_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        textScale:
+          parsed.textScale === 'large' || parsed.textScale === 'xlarge' ? parsed.textScale : 'normal',
+        highContrast: Boolean(parsed.highContrast),
+        autoSpeak: Boolean(parsed.autoSpeak)
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { textScale: 'normal', highContrast: false, autoSpeak: false };
+}
+
 export function App() {
   const [profile, setProfile] = useState<LocalProfile | null>(() => loadLocalProfile());
   const [editingProfile, setEditingProfile] = useState<boolean>(() => !loadLocalProfile());
-  const [largeText, setLargeText] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(LARGE_TEXT_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [recentProducts, setRecentProducts] = useState<ProductData[]>(() => loadRecentProducts());
+  const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('scan');
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
@@ -63,15 +98,19 @@ export function App() {
 
   const deleteDialogRef = useRef<HTMLDialogElement | null>(null);
   const rulesDialogRef = useRef<HTMLDialogElement | null>(null);
+  const speechAvailable = isSpeechSupported();
 
   useEffect(() => {
-    document.documentElement.classList.toggle('large-text', largeText);
+    const root = document.documentElement;
+    root.classList.toggle('large-text', a11y.textScale === 'large');
+    root.classList.toggle('xlarge-text', a11y.textScale === 'xlarge');
+    root.classList.toggle('high-contrast', a11y.highContrast);
     try {
-      window.localStorage.setItem(LARGE_TEXT_KEY, String(largeText));
+      window.localStorage.setItem(A11Y_PREFS_KEY, JSON.stringify(a11y));
     } catch {
       // ignore storage quota
     }
-  }, [largeText]);
+  }, [a11y]);
 
   useEffect(() => {
     if (editingProfile) {
@@ -91,13 +130,18 @@ export function App() {
     if (!dlg) return;
     const onClose = () => {
       if (dlg.returnValue === 'delete') {
+        stopSpeaking();
         try {
           window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+          window.localStorage.removeItem(RECENT_STORAGE_KEY);
+          window.localStorage.removeItem(A11Y_PREFS_KEY);
         } catch {
           // ignore
         }
         setProfile(null);
+        setRecentProducts([]);
         setSelectedProduct(null);
+        setA11y({ textScale: 'normal', highContrast: false, autoSpeak: false });
         setEditingProfile(true);
       }
       dlg.returnValue = '';
@@ -115,6 +159,45 @@ export function App() {
     setProfile(next);
     setEditingProfile(false);
   };
+
+  const handleSelectProduct = (prod: ProductData) => {
+    setSelectedProduct(prod);
+    setRecentProducts((prev) => {
+      const filtered = prev.filter(
+        (p) =>
+          !(
+            p.codigo_barras === prod.codigo_barras &&
+            p.nombre_producto === prod.nombre_producto
+          )
+      );
+      const next = [prod, ...filtered].slice(0, 8);
+      try {
+        window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const cycleTextScale = () => {
+    setA11y((prev) => ({
+      ...prev,
+      textScale:
+        prev.textScale === 'normal'
+          ? 'large'
+          : prev.textScale === 'large'
+            ? 'xlarge'
+            : 'normal'
+    }));
+  };
+
+  const textScaleLabel =
+    a11y.textScale === 'normal'
+      ? 'Letra: Normal (A)'
+      : a11y.textScale === 'large'
+        ? 'Letra: Grande (A+)'
+        : 'Letra: Extra grande (A++)';
 
   const verdict = useMemo(() => {
     if (!selectedProduct || !profile) return null;
@@ -178,24 +261,54 @@ export function App() {
             </div>
           </div>
 
-          <div className="header-actions">
+          <button
+            type="button"
+            className="btn btn-soft btn-compact"
+            onClick={handleShare}
+          >
+            {shareCopied ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
+            {shareCopied ? 'Enlace copiado' : 'Compartir'}
+          </button>
+        </div>
+
+        {/* Dedicated Accessibility Toolbar for older adults & users with visual/motor disabilities */}
+        <div className="a11y-toolbar" role="region" aria-label="Opciones de accesibilidad y lectura">
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            aria-pressed={a11y.textScale !== 'normal'}
+            onClick={cycleTextScale}
+          >
+            {textScaleLabel}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            aria-pressed={a11y.highContrast}
+            onClick={() => setA11y((prev) => ({ ...prev, highContrast: !prev.highContrast }))}
+          >
+            <Contrast size={18} aria-hidden="true" />
+            {a11y.highContrast ? 'Alto contraste: SÍ' : 'Alto contraste'}
+          </button>
+
+          {speechAvailable && (
             <button
               type="button"
               className="btn btn-secondary btn-compact"
-              aria-pressed={largeText}
-              onClick={() => setLargeText((v) => !v)}
+              aria-pressed={a11y.autoSpeak}
+              onClick={() => {
+                setA11y((prev) => {
+                  const next = !prev.autoSpeak;
+                  if (!next) stopSpeaking();
+                  return { ...prev, autoSpeak: next };
+                });
+              }}
             >
-              {largeText ? 'Letra normal (A)' : 'Letra más grande (A+)'}
+              <Volume2 size={18} aria-hidden="true" />
+              {a11y.autoSpeak ? 'Voz automática: SÍ' : 'Voz automática'}
             </button>
-            <button
-              type="button"
-              className="btn btn-soft btn-compact"
-              onClick={handleShare}
-            >
-              {shareCopied ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
-              {shareCopied ? 'Enlace copiado' : 'Compartir'}
-            </button>
-          </div>
+          )}
         </div>
 
         {profile && !editingProfile && (
@@ -287,13 +400,19 @@ export function App() {
               <VerdictCard
                 product={selectedProduct}
                 verdict={verdict}
-                onScanAnother={() => setSelectedProduct(null)}
+                autoSpeak={a11y.autoSpeak}
+                onScanAnother={() => {
+                  stopSpeaking();
+                  setSelectedProduct(null);
+                }}
                 onGoToLabelPhoto={(code) => {
+                  stopSpeaking();
                   setLabelPrefillBarcode(code);
                   setSelectedProduct(null);
                   setActiveTab('label');
                 }}
                 onReportIssue={(code, name) => {
+                  stopSpeaking();
                   setFeedbackPrefill({
                     barcode: code === 'MANUAL' ? '' : code,
                     note: `Revisar información del producto "${name}": `
@@ -310,7 +429,9 @@ export function App() {
               hidden={activeTab !== 'scan'}
             >
               <BarcodeScanner
-                onSelectProduct={(prod) => setSelectedProduct(prod)}
+                profile={profile}
+                recentProducts={recentProducts}
+                onSelectProduct={handleSelectProduct}
                 onBarcodeNotFound={(code) => {
                   setLabelPrefillBarcode(code);
                 }}
@@ -325,7 +446,7 @@ export function App() {
             >
               <LabelAnalyzer
                 initialBarcode={labelPrefillBarcode}
-                onEvaluateProduct={(prod) => setSelectedProduct(prod)}
+                onEvaluateProduct={handleSelectProduct}
               />
             </div>
 
@@ -351,7 +472,7 @@ export function App() {
           tu médico o licenciado en nutrición.
         </p>
         <p style={{ margin: '0.35rem 0 0' }}>
-          Tus condiciones de salud se guardan únicamente en este dispositivo.
+          Tus condiciones de salud e historial reciente se guardan únicamente en este dispositivo.
         </p>
         <div className="footer-actions">
           <button
@@ -386,12 +507,12 @@ export function App() {
         </div>
       </footer>
 
-      {/* Native confirmation modal for deleting local health profile */}
+      {/* Native confirmation modal for deleting local health profile & recent history */}
       <dialog ref={deleteDialogRef} aria-labelledby="delete-dialog-title">
-        <h1 id="delete-dialog-title">¿Borrar tus condiciones de este dispositivo?</h1>
+        <h1 id="delete-dialog-title">¿Borrar tus datos de este dispositivo?</h1>
         <p>
-          Se eliminarán las condiciones de salud guardadas en este navegador y volverás a la pantalla
-          inicial anónima. Podés volver a elegirlas cuando quieras.
+          Se eliminarán las condiciones de salud, tus preferencias visuales y el historial reciente
+          guardados en este navegador, y volverás a la pantalla inicial anónima.
         </p>
         <form method="dialog" className="dialog-actions">
           <button type="submit" value="cancel" className="btn btn-secondary" autoFocus>

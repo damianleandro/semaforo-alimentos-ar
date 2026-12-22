@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -7,45 +7,85 @@ import {
   Clock,
   Camera,
   RotateCcw,
-  MessageSquareWarning
+  MessageSquareWarning,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
-import type { ProductData, VerdictResult } from '../types';
+import { isSpeechSupported, speakVerdict, stopSpeaking } from '../utils/accessibility';
+import type { ConditionEvaluation, ProductData, TrafficLightLevel, VerdictResult } from '../types';
 import { SELLO_LABELS } from '../types';
 
 interface VerdictCardProps {
   product: ProductData;
   verdict: VerdictResult;
+  autoSpeak: boolean;
   onScanAnother: () => void;
   onGoToLabelPhoto: (barcode: string) => void;
   onReportIssue: (barcode: string, productName: string) => void;
 }
 
+const CONDITION_BADGE_TEXT: Record<TrafficLightLevel, string> = {
+  verde: 'RECOMENDADO',
+  amarillo: 'CON MODERACIÓN',
+  rojo: 'NO RECOMENDADO',
+  gris: 'FALTA DATO'
+};
+
+function renderLevelIcon(level: TrafficLightLevel, size = 34) {
+  switch (level) {
+    case 'verde':
+      return <CheckCircle2 size={size} aria-hidden="true" style={{ flexShrink: 0 }} />;
+    case 'amarillo':
+      return <AlertTriangle size={size} aria-hidden="true" style={{ flexShrink: 0 }} />;
+    case 'rojo':
+      return <OctagonX size={size} aria-hidden="true" style={{ flexShrink: 0 }} />;
+    case 'gris':
+    default:
+      return <HelpCircle size={size} aria-hidden="true" style={{ flexShrink: 0 }} />;
+  }
+}
+
 export const VerdictCard: React.FC<VerdictCardProps> = ({
   product,
   verdict,
+  autoSpeak,
   onScanAnother,
   onGoToLabelPhoto,
   onReportIssue
 }) => {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const speechAvailable = isSpeechSupported();
 
   useEffect(() => {
     headingRef.current?.focus();
     headingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [product, verdict]);
 
-  const renderLevelIcon = () => {
-    switch (verdict.level) {
-      case 'verde':
-        return <CheckCircle2 size={42} aria-hidden="true" style={{ flexShrink: 0 }} />;
-      case 'amarillo':
-        return <AlertTriangle size={42} aria-hidden="true" style={{ flexShrink: 0 }} />;
-      case 'rojo':
-        return <OctagonX size={42} aria-hidden="true" style={{ flexShrink: 0 }} />;
-      case 'gris':
-      default:
-        return <HelpCircle size={42} aria-hidden="true" style={{ flexShrink: 0 }} />;
+    if (autoSpeak && speechAvailable) {
+      speakVerdict(product, verdict, {
+        onStart: () => setSpeaking(true),
+        onEnd: () => setSpeaking(false)
+      });
+    } else {
+      stopSpeaking();
+      setSpeaking(false);
     }
+
+    return () => {
+      stopSpeaking();
+    };
+  }, [product, verdict, autoSpeak, speechAvailable]);
+
+  const handleToggleSpeech = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    speakVerdict(product, verdict, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false)
+    });
   };
 
   const octogonos = product.sellos_ley_27642.filter((s) => !SELLO_LABELS[s].isLegend);
@@ -56,30 +96,90 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
       className={`verdict-card level-${verdict.level}`}
       aria-labelledby="verdict-headline"
     >
+      {/* Prominent Traffic-Light Hero Banner */}
       <div className="verdict-header">
-        <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>
+        <div className="verdict-product-kicker">
           {product.nombre_producto}
           {product.marca && product.marca !== 'Etiqueta revisada' ? ` · ${product.marca}` : ''}
         </div>
-        <div className="verdict-badge-row">
-          {renderLevelIcon()}
-          <h2 id="verdict-headline" ref={headingRef} tabIndex={-1} className="verdict-headline">
-            {verdict.headline}
-          </h2>
+
+        <div className="verdict-hero-row">
+          <div className="traffic-light-pillar" aria-hidden="true">
+            <span className={`light-bulb bulb-red ${verdict.level === 'rojo' ? 'is-on' : ''}`} />
+            <span className={`light-bulb bulb-yellow ${verdict.level === 'amarillo' ? 'is-on' : ''}`} />
+            <span className={`light-bulb bulb-green ${verdict.level === 'verde' ? 'is-on' : ''}`} />
+          </div>
+
+          <div className="verdict-hero-copy">
+            <div className="verdict-status-pill">
+              {renderLevelIcon(verdict.level, 30)}
+              <h2 id="verdict-headline" ref={headingRef} tabIndex={-1} className="verdict-headline">
+                {verdict.headline}
+              </h2>
+            </div>
+            <p className="verdict-sentence">{verdict.summarySentence}</p>
+          </div>
         </div>
-        <p className="verdict-sentence">{verdict.summarySentence}</p>
+
+        {speechAvailable && (
+          <div className="verdict-audio-row">
+            <button
+              type="button"
+              className="btn btn-audio"
+              aria-pressed={speaking}
+              onClick={handleToggleSpeech}
+            >
+              {speaking ? (
+                <VolumeX size={24} aria-hidden="true" />
+              ) : (
+                <Volume2 size={24} aria-hidden="true" />
+              )}
+              <span>{speaking ? 'Detener lectura en voz alta' : 'Escuchar resultado en voz alta'}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="verdict-body">
-        <div className="suggestion-box">
-          <strong>Sugerencia práctica:</strong>{' '}
+        {/* Standout Per-Condition Colored Boxes (ALWAYS visible!) */}
+        <section aria-labelledby="conditions-verdict-heading">
+          <h3 id="conditions-verdict-heading" className="section-subhead">
+            Recomendación según cada condición elegida
+          </h3>
+          <div className="condition-verdict-grid">
+            {verdict.breakdown.map((item: ConditionEvaluation) => (
+              <div
+                key={item.condition}
+                className={`condition-verdict-box level-${item.level}`}
+              >
+                <div className="condition-verdict-top">
+                  <div className="condition-verdict-name">
+                    {renderLevelIcon(item.level, 26)}
+                    <span>{item.conditionLabel}</span>
+                  </div>
+                  <span className={`condition-verdict-tag level-${item.level}`}>
+                    {CONDITION_BADGE_TEXT[item.level]}
+                  </span>
+                </div>
+                <p className="condition-verdict-reason">{item.reason}</p>
+                <p className="condition-verdict-tip">
+                  <strong>Consejo:</strong> {item.suggestion}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Highlighted Main Supermarket Tip */}
+        <div className={`suggestion-box level-${verdict.level}`}>
+          <strong>Qué conviene hacer en la góndola:</strong>{' '}
           <span>{verdict.practicalSuggestion}</span>
         </div>
 
         {verdict.levothyroxineAlert && (
           <div className="levotiroxina-box" role="note">
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
-              <Clock size={24} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <Clock size={26} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
                 <strong>Recordatorio de horario (tiroides):</strong> {verdict.levothyroxineAlert}
               </div>
@@ -100,7 +200,7 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
 
         {(octogonos.length > 0 || leyendas.length > 0) && (
           <div>
-            <div style={{ fontWeight: 700, marginBottom: '0.35rem' }}>
+            <div style={{ fontWeight: 800, marginBottom: '0.35rem' }}>
               Sellos negros detectados (Ley N.° 27.642):
             </div>
             <div className="octagons-wrap">
@@ -119,18 +219,9 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
         )}
 
         <details className="details-box">
-          <summary>Ver detalles de la etiqueta y por condición</summary>
+          <summary>Ver valores numéricos e ingredientes de la etiqueta</summary>
 
           <div style={{ marginTop: '0.9rem' }}>
-            <p style={{ margin: '0 0 0.5rem', fontWeight: 700 }}>Evaluación por condición elegida:</p>
-            <ul style={{ margin: '0 0 1rem', paddingLeft: '1.25rem' }}>
-              {verdict.breakdown.map((b) => (
-                <li key={b.condition} style={{ marginBottom: '0.4rem' }}>
-                  <strong>{b.conditionLabel}:</strong> {b.reason}
-                </li>
-              ))}
-            </ul>
-
             <table className="nutrition-table">
               <caption>Valores declarados cada 100 g / 100 ml</caption>
               <thead>
