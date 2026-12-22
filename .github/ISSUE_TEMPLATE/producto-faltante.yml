@@ -1,0 +1,26 @@
+name: Producto faltante o error en etiqueta
+description: Reportá un alimento de supermercado en Argentina que no apareció o tiene datos distintos al envase.
+title: "[Producto] "
+labels: ["producto", "datos"]
+body:
+  - type: input
+    id: barcode
+    attributes:
+      label: Código de barras (EAN-13)
+      placeholder: "779..."
+    validations:
+      required: false
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre y marca del producto
+      placeholder: "Ej: Galletitas de agua sin sal Marca X"
+    validations:
+      required: true
+  - type: textarea
+    id: detalle
+    attributes:
+      label: ¿Qué faltaba o qué valor está distinto al paquete?
+      placeholder: "Ej: En el envase figura 90 mg de sodio cada 100 g y no tiene sello de exceso en sodio."
+    validations:
+      required: true

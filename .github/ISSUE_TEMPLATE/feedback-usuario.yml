@@ -1,0 +1,39 @@
+name: Sugerencia o comentario de uso
+description: Contanos qué te pareció la aplicación, si algún botón resultó difícil de usar o qué mejorarías.
+title: "[Feedback] "
+labels: ["feedback", "ux"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por probar **Semáforo de Alimentos AR**. Por privacidad, no incluyas datos personales sensibles (DNI, teléfono, historia clínica).
+  - type: dropdown
+    id: dispositivo
+    attributes:
+      label: ¿Desde dónde usaste la aplicación?
+      options:
+        - Celular Android
+        - Celular iPhone
+        - Computadora / Notebook
+        - Tablet
+    validations:
+      required: true
+  - type: dropdown
+    id: facilidad
+    attributes:
+      label: ¿Qué tan fácil te resultó entender el resultado?
+      options:
+        - 5 - Muy clara y fácil
+        - 4 - Bastante clara
+        - 3 - Normal, se puede mejorar
+        - 2 - Me costó un poco
+        - 1 - Fue confusa
+    validations:
+      required: true
+  - type: textarea
+    id: comentario
+    attributes:
+      label: Tu comentario o sugerencia
+      placeholder: Ej. Me gustó el tamaño de letra, pero sería útil que el botón de cámara esté más arriba...
+    validations:
+      required: true

@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Producto Alimenticio AR",
+      "description": "Producto alimenticio normalizado de Open Food Facts Argentina o catálogo curado, escrito únicamente por el backend.",
+      "type": "object",
+      "properties": {
+        "codigo_barras": {
+          "type": "string",
+          "description": "Código EAN-13 o UPC del producto",
+          "maxLength": 32,
+          "pattern": "^[0-9A-Za-z_-]+$"
+        },
+        "nombre_producto": {
+          "type": "string",
+          "description": "Nombre comercial del alimento",
+          "maxLength": 200
+        },
+        "marca": {
+          "type": "string",
+          "description": "Marca comercial",
+          "maxLength": 120
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Categoría principal del alimento",
+          "maxLength": 120
+        },
+        "porcion_gramos": {
+          "type": "number",
+          "description": "Tamaño de porción de referencia en gramos"
+        },
+        "sodio_mg_100g": {
+          "type": "number",
+          "description": "Sodio en miligramos cada 100 g o 100 ml"
+        },
+        "azucares_g_100g": {
+          "type": "number",
+          "description": "Azúcares totales en gramos cada 100 g o 100 ml"
+        },
+        "carbohidratos_g_100g": {
+          "type": "number",
+          "description": "Carbohidratos totales en gramos cada 100 g"
+        },
+        "fibra_g_100g": {
+          "type": "number",
+          "description": "Fibra alimentaria en gramos cada 100 g"
+        },
+        "grasas_saturadas_g_100g": {
+          "type": "number",
+          "description": "Grasas saturadas en gramos cada 100 g"
+        },
+        "calorias_kcal_100g": {
+          "type": "number",
+          "description": "Valor energético en kcal cada 100 g"
+        },
+        "ingredientes_texto": {
+          "type": "string",
+          "description": "Listado textual de ingredientes del envase",
+          "maxLength": 3000
+        },
+        "sellos_ley_27642": {
+          "type": "array",
+          "description": "Lista de sellos negros y leyendas de la Ley N.° 27.642"
+        },
+        "fuente": {
+          "type": "string",
+          "description": "Origen del registro: openfoodfacts, catalogo_ar o foto_ocr",
+          "maxLength": 32
+        },
+        "estado_revision": {
+          "type": "string",
+          "description": "Estado de calidad: verificado o pendiente_revision",
+          "maxLength": 32
+        },
+        "fecha_actualizacion": {
+          "type": "string",
+          "description": "Fecha ISO de última actualización",
+          "maxLength": 40
+        }
+      },
+      "required": ["codigo_barras", "nombre_producto", "fuente", "fecha_actualizacion"]
+    },
+    "FeedbackItem": {
+      "title": "Opinión o Sugerencia de Usuario",
+      "description": "Comentario o sugerencia enviada desde el portal público de feedback (nunca incluye condiciones de salud del usuario).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID de Firebase Auth del autor",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Nombre visible opcional o alias corto",
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "description": "Tipo de feedback: usabilidad, producto, regla_nutricional, sugerencia",
+          "maxLength": 32
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Valoración de facilidad de uso del 1 al 5"
+        },
+        "message": {
+          "type": "string",
+          "description": "Mensaje o sugerencia del usuario",
+          "maxLength": 1000
+        },
+        "barcodeRef": {
+          "type": "string",
+          "description": "Código de barras opcional al que refiere el comentario",
+          "maxLength": 32
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Indica si el comentario puede mostrarse en el muro comunitario"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO de creación",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "authorName", "category", "rating", "message", "isPublic", "createdAt"]
+    },
+    "ProductReport": {
+      "title": "Aporte de Etiqueta / Producto Faltante",
+      "description": "Producto enviado por la comunidad mediante foto/OCR o carga de sellos, marcado como pendiente_revision.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID de Firebase Auth del colaborador",
+          "maxLength": 128
+        },
+        "codigo_barras": {
+          "type": "string",
+          "description": "Código EAN-13 opcional",
+          "maxLength": 32
+        },
+        "nombre_producto": {
+          "type": "string",
+          "description": "Nombre del producto",
+          "maxLength": 160
+        },
+        "marca": {
+          "type": "string",
+          "description": "Marca del producto",
+          "maxLength": 100
+        },
+        "sodio_mg_100g": {
+          "type": "number",
+          "description": "Sodio reportado en mg/100g"
+        },
+        "azucares_g_100g": {
+          "type": "number",
+          "description": "Azúcares reportados en g/100g"
+        },
+        "grasas_saturadas_g_100g": {
+          "type": "number",
+          "description": "Grasas saturadas reportadas en g/100g"
+        },
+        "ingredientes_texto": {
+          "type": "string",
+          "description": "Ingredientes extraídos por OCR o cargados manualmente",
+          "maxLength": 2000
+        },
+        "sellos_ley_27642": {
+          "type": "array",
+          "description": "Sellos negros seleccionados"
+        },
+        "fuente": {
+          "type": "string",
+          "description": "foto_ocr o manual",
+          "maxLength": 20
+        },
+        "estado_revision": {
+          "type": "string",
+          "description": "Siempre pendiente_revision al crearse desde cliente",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha ISO de creación",
+          "maxLength": 40
+        }
+      },
+      "required": ["ownerId", "nombre_producto", "fuente", "estado_revision", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Catálogo público de productos alimenticios argentinos (lectura pública, escritura exclusiva del servidor)."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": "FeedbackItem",
+      "description": "Muro comunitario de comentarios y sugerencias de usuarios (sin datos de salud)."
+    },
+    "/product_reports/{reportId}": {
+      "schema": "ProductReport",
+      "description": "Aportes de productos faltantes y lecturas OCR pendientes de revisión."
+    }
+  }
+}

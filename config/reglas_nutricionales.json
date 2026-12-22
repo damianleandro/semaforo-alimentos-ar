@@ -1,0 +1,89 @@
+{
+  "version": "1.0.0-borrador",
+  "aviso_validacion": "Criterios iniciales orientativos basados en lectura de etiquetas y Ley N.° 27.642 (Argentina). Editables para revisión por médico o licenciado en nutrición.",
+  "hipertension": {
+    "sodio_bajo_max_mg_100g": 120,
+    "sodio_moderado_max_mg_100g": 399,
+    "sodio_alto_min_mg_100g": 400,
+    "palabras_alerta_sodio": [
+      "caldo en cubo",
+      "glutamato monosodico",
+      "glutamato monosódico",
+      "salmuera",
+      "salsa de soja",
+      "cloruro de sodio",
+      "conservante sodico",
+      "bicarbonato de sodio"
+    ]
+  },
+  "diabetes": {
+    "azucares_bajo_max_g_100g": 5,
+    "azucares_moderado_max_g_100g": 12,
+    "azucares_alto_min_g_100g": 12.1,
+    "carbohidratos_refinados_alerta_g_100g": 45,
+    "fibra_buena_min_g_100g": 3,
+    "palabras_azucar_agregada": [
+      "jarabe de maiz de alta fructosa",
+      "jarabe de maíz de alta fructosa",
+      "jmaf",
+      "azucar",
+      "azúcar",
+      "sacarosa",
+      "dextrosa",
+      "glucosa",
+      "maltodextrina",
+      "miel"
+    ]
+  },
+  "hipotiroidismo": {
+    "ingredientes_interferencia_levotiroxina": [
+      "soja",
+      "soya",
+      "proteina de soja",
+      "proteína de soja",
+      "lecitina de soja",
+      "salvado",
+      "fibra concentrada",
+      "fibra suplementada",
+      "carbonato de calcio",
+      "calcio fortificado",
+      "fortificado con calcio",
+      "sulfato ferroso",
+      "hierro fortificado",
+      "fortificado con hierro",
+      "fumarato ferroso"
+    ]
+  },
+  "colesterol": {
+    "grasas_saturadas_bajo_max_g_100g": 1.5,
+    "grasas_saturadas_moderado_max_g_100g": 5,
+    "grasas_saturadas_alto_min_g_100g": 5.1,
+    "palabras_grasas_trans": [
+      "aceite vegetal hidrogenado",
+      "parcialmente hidrogenado",
+      "grasa bovina refinada",
+      "grasa trans"
+    ]
+  },
+  "celiaquia": {
+    "palabras_gluten_tacc": [
+      "trigo",
+      "avena",
+      "cebada",
+      "centeno",
+      "gluten",
+      "harina enriquecida ley 25630",
+      "harina de trigo",
+      "malta",
+      "semola",
+      "sémola",
+      "puede contener trigo",
+      "puede contener derivados de trigo"
+    ],
+    "palabras_seguro_sin_tacc": [
+      "sin tacc",
+      "sin t.a.c.c.",
+      "libre de gluten"
+    ]
+  }
+}

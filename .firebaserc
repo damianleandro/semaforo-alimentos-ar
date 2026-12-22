@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "omega-outcome-wskhn",
+    "production": "omega-outcome-wskhn"
+  }
+}

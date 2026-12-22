@@ -1,0 +1,32 @@
+name: Revisión nutricional (profesionales de la salud)
+description: Proponé ajustes a los umbrales, ingredientes de alerta o mensajes en docs/reglas_nutricionales_base.md.
+title: "[Revisión nutricional] "
+labels: ["reglas-nutricionales", "salud"]
+body:
+  - type: dropdown
+    id: condicion
+    attributes:
+      label: Condición de salud involucrada
+      options:
+        - Hipertensión (sodio)
+        - Diabetes / azúcar alta
+        - Hipotiroidismo / levotiroxina
+        - Celiaquía / Sin TACC
+        - Colesterol / grasas
+        - Criterio general / Ley N.° 27.642
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Cambio sugerido en umbral o redacción
+      placeholder: Indicá el criterio actual y la recomendación propuesta con referencia clínica o normativa si aplica.
+    validations:
+      required: true
+  - type: input
+    id: perfil
+    attributes:
+      label: Especialidad (opcional)
+      placeholder: "Ej: Lic. en Nutrición, Médica Clínica, Farmacéutico..."
+    validations:
+      required: false

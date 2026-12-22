@@ -1,0 +1,281 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Semáforo de Alimentos AR
+// ===============================================================
+//
+// Collection: products
+// Document ID: {productId} (normalized EAN-13/UPC barcode)
+// Written strictly by the backend Admin SDK (server.js). Contains NO PII.
+// Fields:
+//   - codigo_barras: string (required, max 32, ^[0-9A-Za-z_-]+$)
+//   - nombre_producto: string (required, max 200)
+//   - marca: string (optional, max 120)
+//   - categoria: string (optional, max 120)
+//   - imagen_url: string (optional)
+//   - porcion_gramos: number | null (optional)
+//   - sodio_mg_100g: number | null (optional)
+//   - azucares_g_100g: number | null (optional)
+//   - carbohidratos_g_100g: number | null (optional)
+//   - fibra_g_100g: number | null (optional)
+//   - grasas_saturadas_g_100g: number | null (optional)
+//   - calorias_kcal_100g: number | null (optional)
+//   - ingredientes_texto: string (optional, max 3000)
+//   - sellos_ley_27642: list<string> (optional)
+//   - fuente: string (required, max 32: openfoodfacts | catalogo_ar | foto_ocr)
+//   - estado_revision: string (optional, max 32: verificado | pendiente_revision)
+//   - fecha_actualizacion: string (required, max 40, ISO date)
+//
+// Collection: feedback
+// Document ID: {feedbackId} (auto-generated)
+// Public community feedback wall (NEVER contains user health conditions or PII).
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//   - authorName: string (required, 1..60 chars, short alias or first name)
+//   - category: string (required, enum: 'usabilidad' | 'producto' | 'regla_nutricional' | 'sugerencia')
+//   - rating: int (required, 1..5)
+//   - message: string (required, 5..1000 chars)
+//   - barcodeRef: string (required, 0..32 chars, ^[0-9A-Za-z_-]*$)
+//   - isPublic: bool (required)
+//   - createdAt: string (required, immutable, 10..40 chars, ISO 8601 date/timestamp string)
+//
+// Collection: product_reports
+// Document ID: {reportId} (auto-generated)
+// Community-submitted missing products / OCR label reads, always pending review.
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//   - nombre_producto: string (required, 1..160 chars)
+//   - marca: string (required, 0..100 chars)
+//   - codigo_barras: string (required, 0..32 chars, ^[0-9A-Za-z_-]*$)
+//   - ingredientes_texto: string (required, 0..2000 chars)
+//   - sellos_ley_27642: list<string> (required, max 10 unique Ley 27.642 enum items)
+//   - fuente: string (required, enum: 'foto_ocr' | 'manual')
+//   - estado_revision: string (required, immutable, strictly 'pendiente_revision')
+//   - createdAt: string (required, immutable, 10..40 chars, ISO 8601 date/timestamp string)
+//   - sodio_mg_100g: number (optional, 0..100000)
+//   - azucares_g_100g: number (optional, 0..100000)
+//   - grasas_saturadas_g_100g: number (optional, 0..100000)
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// Collection: products
+//   - get, list: public (no PII, reference food catalog)
+//   - create, update, delete: server only (Admin SDK; denied for all clients)
+//
+// Collection: feedback
+//   - get, list: public if resource.data.isPublic == true; OR owner (resource.data.ownerId == request.auth.uid)
+//   - create: authenticated user (request.resource.data.ownerId == request.auth.uid + isValidFeedback)
+//   - update: owner (resource.data.ownerId == request.auth.uid + isValidFeedback; ownerId & createdAt immutable;
+//             mutable fields: authorName, category, rating, message, barcodeRef, isPublic)
+//   - delete: owner (resource.data.ownerId == request.auth.uid)
+//
+// Collection: product_reports
+//   - get, list: owner only (resource.data.ownerId == request.auth.uid)
+//   - create: authenticated user (request.resource.data.ownerId == request.auth.uid +
+//             estado_revision == 'pendiente_revision' + isValidProductReport)
+//   - update: owner (resource.data.ownerId == request.auth.uid + isValidProductReport;
+//             ownerId, createdAt & estado_revision immutable;
+//             mutable fields: nombre_producto, marca, codigo_barras, ingredientes_texto,
+//             sellos_ley_27642, fuente, sodio_mg_100g, azucares_g_100g, grasas_saturadas_g_100g)
+//   - delete: owner (resource.data.ownerId == request.auth.uid)
+//
+// All other paths: default deny (read/write: false)
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidBarcode(value) {
+      return value is string
+        && value.size() <= 32
+        && value.matches('^[0-9A-Za-z_-]*$');
+    }
+
+    function isValidIsoDateString(value) {
+      return value is string
+        && value.size() >= 10
+        && value.size() <= 40
+        && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?(Z|([+]|-)[0-9]{2}:[0-9]{2}))?$');
+    }
+
+    function isValidOptionalNutrient(data, field) {
+      return !(field in data)
+        || (data[field] is number && data[field] >= 0 && data[field] <= 100000);
+    }
+
+    function isValidSellosList(sellos) {
+      return sellos is list
+        && sellos.size() <= 10
+        && sellos.hasOnly([
+          'EXCESO_SODIO',
+          'EXCESO_AZUCARES',
+          'EXCESO_GRASAS_SATURADAS',
+          'EXCESO_GRASAS_TOTALES',
+          'EXCESO_CALORIAS',
+          'CONTIENE_EDULCORANTES',
+          'CONTIENE_CAFEINA'
+        ])
+        && sellos.toSet().size() == sellos.size();
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked on both create and update)
+    // ===============================================================
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'authorName',
+          'category',
+          'rating',
+          'message',
+          'barcodeRef',
+          'isPublic',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'authorName',
+          'category',
+          'rating',
+          'message',
+          'barcodeRef',
+          'isPublic',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 60
+        && data.category is string
+        && data.category in ['usabilidad', 'producto', 'regla_nutricional', 'sugerencia']
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.message is string
+        && data.message.size() >= 5
+        && data.message.size() <= 1000
+        && isValidBarcode(data.barcodeRef)
+        && data.isPublic is bool
+        && isValidIsoDateString(data.createdAt);
+    }
+
+    function isValidProductReport(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'nombre_producto',
+          'marca',
+          'codigo_barras',
+          'ingredientes_texto',
+          'sellos_ley_27642',
+          'fuente',
+          'estado_revision',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'nombre_producto',
+          'marca',
+          'codigo_barras',
+          'ingredientes_texto',
+          'sellos_ley_27642',
+          'fuente',
+          'estado_revision',
+          'createdAt',
+          'sodio_mg_100g',
+          'azucares_g_100g',
+          'grasas_saturadas_g_100g'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.nombre_producto is string
+        && data.nombre_producto.size() >= 1
+        && data.nombre_producto.size() <= 160
+        && data.marca is string
+        && data.marca.size() <= 100
+        && isValidBarcode(data.codigo_barras)
+        && data.ingredientes_texto is string
+        && data.ingredientes_texto.size() <= 2000
+        && isValidSellosList(data.sellos_ley_27642)
+        && data.fuente is string
+        && data.fuente in ['foto_ocr', 'manual']
+        && data.estado_revision is string
+        && data.estado_revision == 'pendiente_revision'
+        && isValidIsoDateString(data.createdAt)
+        && isValidOptionalNutrient(data, 'sodio_mg_100g')
+        && isValidOptionalNutrient(data, 'azucares_g_100g')
+        && isValidOptionalNutrient(data, 'grasas_saturadas_g_100g');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Server-owned public catalog of Argentine food products (no PII).
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // Public community feedback wall (never stores health conditions or PII).
+    match /feedback/{feedbackId} {
+      allow get, list: if resource.data.isPublic == true || isDocOwner();
+
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidFeedback(request.resource.data);
+
+      allow update: if isDocOwner()
+        && isValidFeedback(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+
+      allow delete: if isDocOwner();
+    }
+
+    // Community-submitted missing products and OCR label reads (pending review).
+    match /product_reports/{reportId} {
+      allow get, list: if isDocOwner();
+
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.estado_revision == 'pendiente_revision'
+        && isValidProductReport(request.resource.data);
+
+      allow update: if isDocOwner()
+        && isValidProductReport(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'estado_revision']);
+
+      allow delete: if isDocOwner();
+    }
+
+    // Default deny for all other paths and subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

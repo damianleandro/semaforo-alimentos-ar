@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "sqlite_alimentos": {
+      "command": "npx",
+      "args": ["-y", "mcp-sqlite-placeholder", "./data/alimentos_ar.db"],
+      "disabled": true
+    },
+    "openfoodfacts_bridge": {
+      "serverUrl": "http://127.0.0.1:8000/mcp",
+      "disabled": true
+    }
+  }
+}

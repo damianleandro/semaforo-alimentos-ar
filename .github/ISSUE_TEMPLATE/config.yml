@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Revisar reglas nutricionales base (editable)
+    url: https://github.com/damianleandro/semaforo-alimentos-ar/blob/main/docs/reglas_nutricionales_base.md
+    about: Consultá los umbrales y criterios actuales pensados para validación profesional.
