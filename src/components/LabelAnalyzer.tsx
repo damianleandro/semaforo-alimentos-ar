@@ -6,7 +6,9 @@ import {
   Database,
   ExternalLink,
   ScanBarcode,
-  Sparkles
+  ScanLine,
+  Sparkles,
+  Image as ImageIcon
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -21,10 +23,16 @@ import {
 import { parseOcrLabelText } from '../engine/evaluator';
 import { notifyScanSuccess } from '../utils/accessibility';
 import {
+  detectSellosFuzzy,
+  enhanceDocumentImage,
   isReadableOcrText,
-  preprocessImageForOcr,
+  prepareSealScanImages,
   sanitizeReadableOcrText
 } from '../utils/imagePreprocess';
+import {
+  DocumentScannerModal,
+  type DocumentCaptureOutput
+} from './DocumentScannerModal';
 import type { LabelPrefill, ProductData, SelloLey27642 } from '../types';
 import { SELLO_LABELS } from '../types';
 
@@ -77,6 +85,13 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrStatus, setOcrStatus] = useState<string | null>(null);
   const [labelPreviewUrl, setLabelPreviewUrl] = useState<string | null>(null);
+
+  const [sealLoading, setSealLoading] = useState(false);
+  const [sealStatus, setSealStatus] = useState<string | null>(null);
+  const [sealPreviewUrl, setSealPreviewUrl] = useState<string | null>(null);
+  const [autoDetectedSellos, setAutoDetectedSellos] = useState<SelloLey27642[]>([]);
+
+  const [scannerPurpose, setScannerPurpose] = useState<'tabla' | 'sellos' | null>(null);
 
   const [savingToCatalog, setSavingToCatalog] = useState(false);
   const [reportFeedback, setReportFeedback] = useState<{
@@ -231,26 +246,19 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
   };
 
   /**
-   * Step 2 helper: local on-device OCR of the nutrition table & ingredients
+   * Runs Tesseract OCR on an already-enhanced document-scan Blob (tabla nutricional)
    */
-  const handlePhotoOcr = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    if (labelPreviewUrl) {
-      URL.revokeObjectURL(labelPreviewUrl);
-    }
-    setLabelPreviewUrl(URL.createObjectURL(file));
-
+  const runTableOcr = async (
+    blob: Blob,
+    previewUrl: string,
+    qualityTips: string[] = []
+  ) => {
+    setLabelPreviewUrl(previewUrl);
     setOcrLoading(true);
-    setOcrStatus('Mejorando nitidez y leyendo la tabla nutricional en tu dispositivo...');
+    setOcrStatus('Leyendo la tabla nutricional mejorada en tu dispositivo...');
     try {
-      const [processedBlob, Tesseract] = await Promise.all([
-        preprocessImageForOcr(file),
-        import('tesseract.js')
-      ]);
-      const result = await Tesseract.recognize(processedBlob, 'spa');
+      const Tesseract = await import('tesseract.js');
+      const result = await Tesseract.recognize(blob, 'spa');
       const rawText = result.data.text || '';
       const confidence = Number(result.data.confidence || 0);
       const extracted = parseOcrLabelText(rawText);
@@ -283,8 +291,11 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
       if (extracted.porcion_gramos !== null) {
         setPorcion(String(extracted.porcion_gramos));
       }
-      if (extracted.sellos_ley_27642.length > 0) {
-        setSellos((prev) => Array.from(new Set([...prev, ...extracted.sellos_ley_27642])));
+      const fuzzySeals = Array.from(
+        new Set([...extracted.sellos_ley_27642, ...detectSellosFuzzy(rawText)])
+      );
+      if (fuzzySeals.length > 0) {
+        setSellos((prev) => Array.from(new Set([...prev, ...fuzzySeals])));
         foundCount += 1;
       }
 
@@ -298,22 +309,113 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
       setUsedOcr(true);
       if (foundCount > 0) {
         setOcrStatus(
-          `¡Listo! Detectamos ${foundCount} dato(s) de la etiqueta. Revisalos debajo y tocá para ver el semáforo o sumarlo a la base comunitaria.`
+          `¡Listo! Detectamos ${foundCount} dato(s) de la tabla escaneada. Revisalos debajo y completá los carteles negros en el Paso 3.`
         );
       } else if (readableIngredients) {
         setOcrStatus(
-          'Leímos los ingredientes de la foto. Completá sodio o azúcares (o marcá los sellos negros) debajo.'
+          'Leímos los ingredientes de la foto. Completá sodio o azúcares (o fotografiá los carteles negros en el Paso 3).'
         );
       } else {
+        const extra = qualityTips.length > 0 ? ` ${qualityTips[0]}` : '';
         setOcrStatus(
-          'La foto salió con reflejo, poca luz o algo movida y no pudimos leer el texto con seguridad (evitamos cargar texto confuso). Probá sacarla más de cerca sin brillo, o marcá los sellos negros debajo.'
+          `No pudimos leer los números con seguridad (evitamos cargar texto confuso).${extra} Probá repetir la captura con el filtro "Alto contraste" o "Escáner B/N".`
         );
       }
     } catch {
-      setOcrStatus('No pudimos leer bien el texto de la foto. Probá con mejor luz o cargá los valores y sellos negros debajo.');
+      setOcrStatus('No pudimos leer bien el texto de la foto. Probá repetirla con mejor luz o cargá los valores debajo.');
     } finally {
       setOcrLoading(false);
     }
+  };
+
+  /**
+   * Dedicated black-seal (Ley N.° 27.642) OCR runner:
+   * inverts white-on-black octagons to crisp black-on-white + crops dark regions.
+   */
+  const runBlackSealsOcr = async (
+    source: Blob | File | HTMLCanvasElement,
+    rotation: 0 | 90 | 180 | 270 = 0,
+    crop = { top: 0, right: 0, bottom: 0, left: 0 }
+  ) => {
+    setSealLoading(true);
+    setSealStatus('Buscando carteles negros "EXCESO EN..." en tu dispositivo...');
+    try {
+      const [prepared, Tesseract] = await Promise.all([
+        prepareSealScanImages(source, rotation, crop),
+        import('tesseract.js')
+      ]);
+      setSealPreviewUrl(prepared.previewDataUrl);
+
+      const detectedSet = new Set<SelloLey27642>();
+
+      // Scan localized dark octagon crops first (best accuracy on colorful packages)
+      const candidates = [...prepared.sealCrops, prepared.fullInverted];
+      for (const blob of candidates) {
+        const res = await Tesseract.recognize(blob, 'spa');
+        for (const s of detectSellosFuzzy(res.data.text || '')) {
+          detectedSet.add(s);
+        }
+      }
+
+      const detected = Array.from(detectedSet);
+      setUsedOcr(true);
+      if (detected.length > 0) {
+        notifyScanSuccess();
+        setAutoDetectedSellos(detected);
+        setSellos((prev) => Array.from(new Set([...prev, ...detected])));
+        setSealStatus(
+          `¡Detectamos ${detected.length} cartel(es) negro(s)! Confirmá tocando abajo si falta alguno o si alguno no corresponde.`
+        );
+      } else {
+        const tip = prepared.quality.tips[0] ? ` ${prepared.quality.tips[0]}` : '';
+        setSealStatus(
+          `No pudimos detectar texto de octógonos negros en esa foto.${tip} Podés repetirla más de cerca o tocar manualmente los carteles que ves en el frente.`
+        );
+      }
+    } catch {
+      setSealStatus('No pudimos procesar la foto de los carteles negros. Probá de nuevo o marcalos manualmente abajo.');
+    } finally {
+      setSealLoading(false);
+    }
+  };
+
+  const handleScannerConfirm = async (output: DocumentCaptureOutput) => {
+    const mode = scannerPurpose;
+    setScannerPurpose(null);
+    if (mode === 'tabla') {
+      await runTableOcr(output.enhancedBlob, output.previewDataUrl, output.quality.tips);
+    } else if (mode === 'sellos') {
+      await runBlackSealsOcr(output.rawCanvas, output.rotation, output.crop);
+    }
+  };
+
+  /**
+   * Direct file upload / native camera fallback for Step 2 (runs document enhancement automatically)
+   */
+  const handlePhotoOcr = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setOcrLoading(true);
+    setOcrStatus('Mejorando nitidez y quitando reflejos en modo documento...');
+    try {
+      const enhanced = await enhanceDocumentImage(file, { mode: 'scanner', maxDim: 1500 });
+      await runTableOcr(enhanced.blob, enhanced.dataUrl, enhanced.quality.tips);
+    } catch {
+      setOcrLoading(false);
+      setOcrStatus('No pudimos procesar esa foto. Probá nuevamente.');
+    }
+  };
+
+  /**
+   * Direct file upload / native camera fallback for Step 3 (black seals)
+   */
+  const handleSealPhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await runBlackSealsOcr(file);
   };
 
   const parseNum = (val: string): number | null => {
@@ -497,36 +599,48 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
           )}
         </div>
 
-        {/* STEP 2: NUTRITION TABLE PHOTO (OCR) */}
+        {/* STEP 2: NUTRITION TABLE PHOTO (DOCUMENT SCANNER + OCR) */}
         <div className="wizard-step-card">
           <div className="wizard-step-header">
             <span className="step-badge">Paso 2</span>
-            <h3 style={{ margin: 0 }}>Foto de la tabla nutricional e ingredientes</h3>
+            <h3 style={{ margin: 0 }}>Escanear tabla nutricional (modo documento)</h3>
           </div>
           <p className="field-hint" style={{ margin: '0.4rem 0 0.75rem' }}>
-            La foto se analiza en tu dispositivo para completar sodio, azúcares, grasas e ingredientes
-            automáticamente (la imagen no se sube a servidores).
+            Quitamos reflejos y sombras y mejoramos el contraste como un escáner de documentos,
+            100% en tu dispositivo (la foto no se sube a servidores).
           </p>
 
-          <label htmlFor="ocr-photo-input" className="btn btn-primary btn-lg" style={{ cursor: 'pointer' }}>
-            <Camera size={24} aria-hidden="true" />
-            {ocrLoading ? 'Leyendo tabla nutricional...' : 'Sacar o subir foto de la tabla nutricional'}
-          </label>
-          <input
-            id="ocr-photo-input"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="visually-hidden"
-            onChange={handlePhotoOcr}
-            disabled={ocrLoading}
-          />
+          <div className="capture-action-stack">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              disabled={ocrLoading}
+              onClick={() => setScannerPurpose('tabla')}
+            >
+              <ScanLine size={24} aria-hidden="true" />
+              {ocrLoading ? 'Leyendo tabla escaneada...' : 'Escanear tabla nutricional (modo documento)'}
+            </button>
+
+            <label htmlFor="ocr-photo-input" className="btn btn-soft" style={{ cursor: 'pointer' }}>
+              <ImageIcon size={20} aria-hidden="true" />
+              Subir foto o usar cámara del celular
+            </label>
+            <input
+              id="ocr-photo-input"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="visually-hidden"
+              onChange={handlePhotoOcr}
+              disabled={ocrLoading}
+            />
+          </div>
 
           {labelPreviewUrl && (
-            <div className="label-photo-preview">
+            <div className="scan-doc-preview">
               <img
                 src={labelPreviewUrl}
-                alt="Vista previa de la foto de la tabla nutricional capturada"
+                alt="Vista previa mejorada en modo documento de la tabla nutricional"
               />
             </div>
           )}
@@ -540,20 +654,73 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
           </div>
         </div>
 
-        {/* STEP 3: OCTAGONS & QUICK REVIEW */}
+        {/* STEP 3: BLACK SEALS PHOTO CAPTURE (LEY 27.642) & QUICK REVIEW */}
         <div className="wizard-step-card">
           <div className="wizard-step-header">
             <span className="step-badge">Paso 3</span>
-            <h3 style={{ margin: 0 }}>Sellos negros (Ley N.° 27.642) y revisión rápida</h3>
+            <h3 style={{ margin: 0 }}>Carteles negros (Ley N.° 27.642) y revisión rápida</h3>
           </div>
 
-          <fieldset style={{ border: 'none', padding: 0, margin: '0.85rem 0 1rem' }}>
+          <div className="seal-capture-box" style={{ marginTop: '0.85rem' }}>
+            <p style={{ margin: '0 0 0.6rem', fontWeight: 700, fontSize: '0.94rem' }}>
+              Fotografiá los carteles negros &quot;EXCESO EN...&quot; del frente del paquete
+            </p>
+            <div className="capture-action-stack">
+              <button
+                type="button"
+                className="btn btn-secondary btn-lg"
+                disabled={sealLoading}
+                onClick={() => setScannerPurpose('sellos')}
+              >
+                <Camera size={22} aria-hidden="true" />
+                {sealLoading ? 'Detectando carteles negros...' : 'Fotografiar carteles negros del frente'}
+              </button>
+
+              <label
+                htmlFor="seal-photo-input"
+                className="btn btn-soft btn-compact"
+                style={{ cursor: 'pointer' }}
+              >
+                <ImageIcon size={18} aria-hidden="true" />
+                Subir foto de los carteles negros
+              </label>
+              <input
+                id="seal-photo-input"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="visually-hidden"
+                onChange={handleSealPhotoFile}
+                disabled={sealLoading}
+              />
+            </div>
+
+            {sealPreviewUrl && (
+              <div className="label-photo-preview">
+                <img
+                  src={sealPreviewUrl}
+                  alt="Vista previa del frente del paquete con carteles negros"
+                />
+              </div>
+            )}
+
+            <div aria-live="polite">
+              {sealStatus && (
+                <div className="alert-box" role="status" style={{ marginBottom: 0 }}>
+                  {sealStatus}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <fieldset style={{ border: 'none', padding: 0, margin: '0 0 1rem' }}>
             <legend style={{ fontWeight: 700, marginBottom: '0.5rem' }}>
-              Tocá los sellos negros que figuran en el frente del paquete:
+              Confirmá o tocá los carteles negros que figuran en el frente del paquete:
             </legend>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
               {ALL_SELLOS.map((sello) => {
                 const active = sellos.includes(sello);
+                const wasAuto = autoDetectedSellos.includes(sello);
                 return (
                   <button
                     key={sello}
@@ -563,7 +730,12 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
                     onClick={() => toggleSello(sello)}
                   >
                     {active && <Check size={18} strokeWidth={3} aria-hidden="true" />}
-                    <span>{SELLO_LABELS[sello].short}</span>
+                    <span>
+                      {SELLO_LABELS[sello].short}
+                      {wasAuto && active && (
+                        <span className="seal-detected-pill">Detectado</span>
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -764,6 +936,12 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
           </ul>
         </div>
       )}
+      <DocumentScannerModal
+        open={scannerPurpose !== null}
+        purpose={scannerPurpose ?? 'tabla'}
+        onClose={() => setScannerPurpose(null)}
+        onConfirm={handleScannerConfirm}
+      />
     </section>
   );
 };
