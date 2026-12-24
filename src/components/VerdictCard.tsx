@@ -212,8 +212,9 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
 
         {product.estado_revision === 'pendiente_revision' && (
           <div className="alert-box" role="note" style={{ marginBlock: 0 }}>
-            <strong>Aporte comunitario (pendiente de validación):</strong> los datos de esta etiqueta
-            fueron sumados por la comunidad. Verificá siempre los valores en el envase.
+            <strong>Datos pendientes de verificación oficial:</strong> los valores de esta etiqueta
+            provienen de fuentes públicas, catálogos comerciales o aportes y aún no fueron validados
+            oficialmente. Verificá siempre el envase.
           </div>
         )}
 
@@ -284,6 +285,12 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
                       : 'Dato faltante'}
                   </td>
                 </tr>
+                {product.calorias_kcal_100g != null && (
+                  <tr>
+                    <th scope="row">Calorías</th>
+                    <td>{product.calorias_kcal_100g} kcal</td>
+                  </tr>
+                )}
                 {product.porcion_gramos != null && (
                   <tr>
                     <th scope="row">Porción de referencia</th>
@@ -302,16 +309,24 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
             <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: 0 }}>
               Código: {product.codigo_barras || 'Sin código'} · Origen:{' '}
               {product.fuente === 'openfoodfacts'
-                ? 'Open Food Facts Argentina'
+                ? 'Open Food Facts Argentina (ODbL)'
                 : product.fuente === 'openfoodfacts_world'
-                  ? 'Open Food Facts Mundial'
-                  : product.fuente === 'catalogo_externo'
-                    ? 'Catálogo externo (sin tabla nutricional aún)'
-                    : product.fuente === 'catalogo_ar'
-                      ? 'Catálogo de referencia AR'
-                      : product.fuente === 'foto_ocr'
-                        ? 'Foto de etiqueta (OCR comunitario)'
-                        : 'Carga manual de etiqueta'}
+                  ? 'Open Food Facts Mundial (ODbL)'
+                  : product.fuente === 'openfoodfacts_bulk'
+                    ? 'Open Food Facts — base masiva (ODbL)'
+                    : product.fuente === 'jumbo_vtex'
+                      ? 'Catálogo comercial Jumbo AR'
+                      : product.fuente === 'carrefour_vtex'
+                        ? 'Catálogo comercial Carrefour AR'
+                        : product.fuente === 'sepa_precios_claros'
+                          ? 'Precios Claros — Base SEPA (CC BY 4.0)'
+                          : product.fuente === 'catalogo_externo'
+                            ? 'Catálogo externo (sin tabla nutricional aún)'
+                            : product.fuente === 'catalogo_ar'
+                              ? 'Catálogo de referencia AR'
+                              : product.fuente === 'foto_ocr'
+                                ? 'Foto de etiqueta (OCR comunitario)'
+                                : 'Carga manual de etiqueta'}
             </p>
           </div>
         </details>

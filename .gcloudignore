@@ -10,3 +10,10 @@ coverage/
 *.d.ts
 *.tsbuildinfo
 .agents/
+.agents/teamwork/
+data/staging/
+scripts/
+*.jsonl
+*.parquet
+*.csv.gz
+tests/

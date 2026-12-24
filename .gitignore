@@ -5,3 +5,10 @@ dist/
 *.log
 coverage/
 *.tsbuildinfo
+data/staging/
+scripts/
+*.jsonl
+*.parquet
+*.csv.gz
+.agents/teamwork/
+tests/

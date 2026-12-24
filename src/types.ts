@@ -27,6 +27,10 @@ export type SelloLey27642 =
 export type ProductSource =
   | 'openfoodfacts'
   | 'openfoodfacts_world'
+  | 'openfoodfacts_bulk'
+  | 'jumbo_vtex'
+  | 'carrefour_vtex'
+  | 'sepa_precios_claros'
   | 'catalogo_externo'
   | 'catalogo_ar'
   | 'foto_ocr'
@@ -37,6 +41,7 @@ export interface ProductData {
   nombre_producto: string;
   marca: string;
   categoria?: string;
+  cantidad?: string;
   imagen_url?: string;
   porcion_gramos?: number | null;
   sodio_mg_100g?: number | null;
@@ -46,8 +51,14 @@ export interface ProductData {
   grasas_saturadas_g_100g?: number | null;
   calorias_kcal_100g?: number | null;
   ingredientes_texto?: string;
+  alergenos_tags?: string[];
+  condiciones_alimentarias?: string[];
+  countries_tags?: string[];
   sellos_ley_27642: SelloLey27642[];
   fuente: ProductSource;
+  fuentes_secundarias?: string[];
+  search_tokens?: string[];
+  estado_nutricion?: 'ok' | 'faltante' | 'cuarentena_porcion' | 'outlier_descartado';
   estado_revision?: 'verificado' | 'pendiente_revision';
   fecha_actualizacion?: string;
 }

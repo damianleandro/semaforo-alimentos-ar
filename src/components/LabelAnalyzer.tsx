@@ -678,6 +678,19 @@ export const LabelAnalyzer: React.FC<LabelAnalyzerProps> = ({
             </div>
           </div>
 
+          <div className="form-group">
+            <label htmlFor="label-calorias">Calorías cada 100 g (en kcal, opcional)</label>
+            <input
+              id="label-calorias"
+              name="calorias"
+              type="text"
+              inputMode="decimal"
+              placeholder="Ej: 240"
+              value={calorias}
+              onChange={(e) => setCalorias(e.target.value)}
+            />
+          </div>
+
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label htmlFor="label-ingredientes">Ingredientes detectados (opcional)</label>
             <textarea

@@ -71,6 +71,19 @@
       "avena",
       "cebada",
       "centeno",
+      "espelta",
+      "triticale",
+      "bulgur",
+      "burgol",
+      "kamut",
+      "farro",
+      "seitan",
+      "seitán",
+      "wheat",
+      "barley",
+      "rye",
+      "spelt",
+      "oats",
       "gluten",
       "harina enriquecida ley 25630",
       "harina de trigo",
@@ -83,7 +96,8 @@
     "palabras_seguro_sin_tacc": [
       "sin tacc",
       "sin t.a.c.c.",
-      "libre de gluten"
+      "libre de gluten",
+      "sin gluten"
     ]
   }
 }

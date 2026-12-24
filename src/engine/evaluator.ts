@@ -226,17 +226,113 @@ function evalHipotiroidismo(product: ProductData, tomaLevotiroxina: boolean): Co
   };
 }
 
-function evalCeliaquia(product: ProductData): ConditionEvaluation {
-  const fullText = `${product.nombre_producto} ${product.ingredientes_texto || ''}`;
-  const isSinTacc = hasAnyKeyword(fullText, reglasBase.celiaquia.palabras_seguro_sin_tacc);
-  const glutenHit = hasAnyKeyword(fullText, reglasBase.celiaquia.palabras_gluten_tacc);
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
-  if (glutenHit) {
+function hasAnyWordKeyword(text: string, keywords: string[]): string | null {
+  const norm = normalizeText(text);
+  for (const kw of keywords) {
+    const normKw = normalizeText(kw).trim();
+    if (!normKw) continue;
+    const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(normKw)}(?![a-z0-9])`);
+    if (re.test(norm)) {
+      return kw;
+    }
+  }
+  return null;
+}
+
+const GLUTEN_ALLERGEN_SET = new Set([
+  'en:gluten',
+  'en:wheat',
+  'en:barley',
+  'en:rye',
+  'en:oats',
+  'en:spelt',
+  'en:triticale',
+  'en:kamut',
+  'en:farro',
+  'en:bulgur'
+]);
+
+const GLUTEN_ALLERGEN_BASES = new Set([
+  'gluten',
+  'wheat',
+  'barley',
+  'rye',
+  'oats',
+  'spelt',
+  'triticale',
+  'kamut',
+  'farro',
+  'bulgur',
+  'burgol',
+  'trigo',
+  'avena',
+  'cebada',
+  'centeno',
+  'espelta',
+  'tacc',
+  'gluten-de-trigo',
+  'harina-de-trigo',
+  'contiene-derivados-de-trigo',
+  'ble',
+  'avoine',
+  'orge',
+  'seigle',
+  'epeautre'
+]);
+
+function evalCeliaquia(product: ProductData): ConditionEvaluation {
+  const rawFullText = `${product.nombre_producto} ${product.ingredientes_texto || ''}`;
+  const fullNorm = normalizeText(rawFullText);
+
+  // 1. Check structured allergen tags first across all language prefixes (en:, es:, fr:, etc.)
+  const alergenos = Array.isArray(product.alergenos_tags) ? product.alergenos_tags : [];
+  const allergenHit = alergenos.find((tag) => {
+    const normTag = normalizeText(tag)
+      .replace(/^([a-z]{2}):\s*:+/, '$1:')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+    const body = normTag.replace(/^[a-z]{2}:/, '');
+    return GLUTEN_ALLERGEN_SET.has(normTag) || GLUTEN_ALLERGEN_BASES.has(body);
+  });
+
+  // 2. Strip negated Sin TACC / Libre de gluten claims BEFORE setting isSinTacc
+  const textWithoutNegatedSinTacc = fullNorm.replace(
+    /\b(?:no(?:\s+(?:es|tiene|contiene|cuenta\s+con))?|sin)\s+(?:un\s+producto\s+|apto\s+(?:para\s+)?|certificacion\s+|certificado\s+|logo\s+|sello\s+)*(?:apto\s+(?:para\s+)?celiac[oa]s?|libre\s+de\s+gluten|sin\s+gluten|sin\s+t\.?\s*a\.?\s*c\.?\s*c\.?)\b/g,
+    ' '
+  );
+  const isSinTacc =
+    hasAnyWordKeyword(textWithoutNegatedSinTacc, reglasBase.celiaquia.palabras_seguro_sin_tacc) !==
+    null;
+
+  // 3. Strip safe naturally gluten-free phrases BEFORE checking gluten grains
+  let sanitizedForGluten = fullNorm
+    .replace(/\btrigo\s+sarraceno\b/g, ' ')
+    .replace(/\bsemola\s+de\s+(?:maiz|arroz)\b/g, ' ');
+
+  // 4. Strip single and list negations (e.g. "sin trigo, cebada, centeno", "sin derivados de trigo, avena, cebada ni centeno", "sin almidón de trigo")
+  const glutenTerm =
+    '(?:trigo|avena|cebada|centeno|espelta|triticale|bulgur|burgol|kamut|farro|seitan|wheat|barley|rye|spelt|oats|gluten|t\\.?\\s*a\\.?\\s*c\\.?\\s*c\\.?)';
+  const negationListRe = new RegExp(
+    `\\b(?:sin|libre\\s+de)\\s+(?:derivados\\s+de\\s+|harina\\s+de\\s+|almidon\\s+de\\s+|extracto\\s+de\\s+)?${glutenTerm}(?:\\s*(?:,|\\by\\b|\\bni\\b|\\bo\\b|\\/)\\s*(?:derivados\\s+de\\s+|harina\\s+de\\s+|almidon\\s+de\\s+)?${glutenTerm})*\\b`,
+    'g'
+  );
+  sanitizedForGluten = sanitizedForGluten.replace(negationListRe, ' ');
+
+  // 5. Word-boundary gluten match so brand fragments like "libgluten" do NOT false-positive
+  const glutenHit = hasAnyWordKeyword(sanitizedForGluten, reglasBase.celiaquia.palabras_gluten_tacc);
+
+  if (allergenHit || glutenHit) {
+    const label = glutenHit || allergenHit!.replace(/^[a-z]{2}:/i, '');
     return {
       condition: 'celiaquia',
       conditionLabel: CONDITION_META.celiaquia.shortLabel,
       level: 'rojo',
-      reason: `Declara "${glutenHit}", no es apto para celiaquía.`,
+      reason: `Declara "${label}", no es apto para celiaquía.`,
       suggestion: 'Buscá siempre el logo oficial "Sin TACC" en el frente del envase.'
     };
   }
@@ -351,7 +447,7 @@ function evalGeneral(product: ProductData): ConditionEvaluation {
     product.grasas_saturadas_g_100g != null ||
     Boolean(product.ingredientes_texto?.trim());
 
-  if (!hasAnyNutrient && product.fuente !== 'manual') {
+  if (!hasAnyNutrient) {
     return {
       condition: 'general',
       conditionLabel: CONDITION_META.general.shortLabel,

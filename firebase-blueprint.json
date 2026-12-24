@@ -26,32 +26,42 @@
           "description": "Categoría principal del alimento",
           "maxLength": 120
         },
+        "cantidad": {
+          "type": "string",
+          "description": "Presentación o peso neto declarado (ej: 500 ml, 400 g)",
+          "maxLength": 120
+        },
+        "imagen_url": {
+          "type": "string",
+          "description": "URL opcional de imagen frontal del envase (respetando licencia de la fuente)",
+          "maxLength": 500
+        },
         "porcion_gramos": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Tamaño de porción de referencia en gramos"
         },
         "sodio_mg_100g": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Sodio en miligramos cada 100 g o 100 ml"
         },
         "azucares_g_100g": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Azúcares totales en gramos cada 100 g o 100 ml"
         },
         "carbohidratos_g_100g": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Carbohidratos totales en gramos cada 100 g"
         },
         "fibra_g_100g": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Fibra alimentaria en gramos cada 100 g"
         },
         "grasas_saturadas_g_100g": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Grasas saturadas en gramos cada 100 g"
         },
         "calorias_kcal_100g": {
-          "type": "number",
+          "type": ["number", "null"],
           "description": "Valor energético en kcal cada 100 g"
         },
         "ingredientes_texto": {
@@ -59,14 +69,39 @@
           "description": "Listado textual de ingredientes del envase",
           "maxLength": 3000
         },
+        "alergenos_tags": {
+          "type": "array",
+          "description": "Etiquetas normalizadas de alérgenos declarados (ej: en:gluten)"
+        },
+        "condiciones_alimentarias": {
+          "type": "array",
+          "description": "Certificaciones o aptitudes alimentarias declaradas (ej: sin_tacc), nunca confundidas con octógonos Ley 27.642"
+        },
+        "countries_tags": {
+          "type": "array",
+          "description": "Etiquetas de países de comercialización (ej: en:argentina)"
+        },
         "sellos_ley_27642": {
           "type": "array",
           "description": "Lista de sellos negros y leyendas de la Ley N.° 27.642"
         },
         "fuente": {
           "type": "string",
-          "description": "Origen del registro: openfoodfacts, catalogo_ar o foto_ocr",
+          "description": "Origen principal: openfoodfacts | openfoodfacts_world | openfoodfacts_bulk | jumbo_vtex | carrefour_vtex | sepa_precios_claros | catalogo_externo | catalogo_ar | foto_ocr | manual",
           "maxLength": 32
+        },
+        "fuentes_secundarias": {
+          "type": "array",
+          "description": "Fuentes complementarias usadas en el enriquecimiento (máximo 10)"
+        },
+        "search_tokens": {
+          "type": "array",
+          "description": "Tokens de búsqueda en minúsculas, sin tildes y deduplicados (máx. 32 tokens, cada uno máx. 32 chars)"
+        },
+        "estado_nutricion": {
+          "type": "string",
+          "description": "Estado de validación nutricional: ok | faltante | cuarentena_porcion | outlier_descartado",
+          "maxLength": 40
         },
         "estado_revision": {
           "type": "string",

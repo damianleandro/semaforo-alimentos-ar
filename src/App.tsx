@@ -477,6 +477,25 @@ export function App() {
         <p style={{ margin: '0.35rem 0 0' }}>
           Tus condiciones de salud e historial reciente se guardan únicamente en este dispositivo.
         </p>
+        <p style={{ margin: '0.35rem 0 0', fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+          Fuentes abiertas de datos:{' '}
+          <a
+            href="https://world.openfoodfacts.org"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open Food Facts
+          </a>{' '}
+          (ODbL / DbCL) y{' '}
+          <a
+            href="https://datos.produccion.gob.ar/dataset/sepa-precios"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Precios Claros — Base SEPA
+          </a>{' '}
+          (CC BY 4.0). Si falta un nutriente, se muestra como dato faltante (no se estima ni inventa).
+        </p>
         <div className="footer-actions">
           <button
             type="button"
