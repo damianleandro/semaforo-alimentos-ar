@@ -18,6 +18,7 @@ import { BarcodeScanner } from './components/BarcodeScanner';
 import { LabelAnalyzer } from './components/LabelAnalyzer';
 import { VerdictCard } from './components/VerdictCard';
 import { FeedbackPortal } from './components/FeedbackPortal';
+import { MobileInstallPrompt } from './components/MobileInstallPrompt';
 import { isSpeechSupported, stopSpeaking } from './utils/accessibility';
 import type { LabelPrefill, LocalProfile, ProductData } from './types';
 import { CONDITION_META, GITHUB_REPO_URL } from './types';
@@ -87,7 +88,15 @@ export function App() {
   const [recentProducts, setRecentProducts] = useState<ProductData[]>(() => loadRecentProducts());
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('scan');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get('tab');
+      if (t === 'scan' || t === 'label' || t === 'feedback') return t;
+    } catch {
+      // ignore
+    }
+    return 'scan';
+  });
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
   const [labelPrefill, setLabelPrefill] = useState<LabelPrefill>({});
   const [feedbackPrefill, setFeedbackPrefill] = useState<{ barcode: string; note: string }>({
@@ -339,6 +348,8 @@ export function App() {
         )}
       </header>
 
+      <MobileInstallPrompt />
+
       <main id="contenido-principal">
         {editingProfile || !profile ? (
           <OnboardingProfile
@@ -528,6 +539,58 @@ export function App() {
           </a>
         </div>
       </footer>
+
+      {profile && !editingProfile && (
+        <nav className="mobile-bottom-nav" aria-label="Navegación rápida móvil">
+          <button
+            type="button"
+            className={`mobile-nav-btn ${activeTab === 'scan' ? 'is-active' : ''}`}
+            aria-current={activeTab === 'scan' ? 'page' : undefined}
+            onClick={() => {
+              setActiveTab('scan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <ScanBarcode size={24} aria-hidden="true" />
+            <span>Escanear</span>
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-nav-btn ${activeTab === 'label' ? 'is-active' : ''}`}
+            aria-current={activeTab === 'label' ? 'page' : undefined}
+            onClick={() => {
+              setActiveTab('label');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <FileSearch size={24} aria-hidden="true" />
+            <span>Foto</span>
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-nav-btn ${activeTab === 'feedback' ? 'is-active' : ''}`}
+            aria-current={activeTab === 'feedback' ? 'page' : undefined}
+            onClick={() => {
+              setActiveTab('feedback');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <MessageSquareHeart size={24} aria-hidden="true" />
+            <span>Opiniones</span>
+          </button>
+
+          <button
+            type="button"
+            className="mobile-nav-btn"
+            onClick={() => setEditingProfile(true)}
+          >
+            <SlidersHorizontal size={24} aria-hidden="true" />
+            <span>Perfil</span>
+          </button>
+        </nav>
+      )}
 
       {/* Native confirmation modal for deleting local health profile & recent history */}
       <dialog ref={deleteDialogRef} aria-labelledby="delete-dialog-title">

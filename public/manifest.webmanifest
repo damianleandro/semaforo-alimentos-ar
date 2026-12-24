@@ -1,0 +1,60 @@
+{
+  "name": "Semáforo de Alimentos AR",
+  "short_name": "Semáforo AR",
+  "description": "Guía móvil gratuita, accesible y anónima para evaluar alimentos en Argentina según presión alta, diabetes, hipotiroidismo, celiaquía y Ley N.° 27.642.",
+  "lang": "es-AR",
+  "id": "/?source=pwa",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#116149",
+  "background_color": "#faf8f4",
+  "categories": ["health", "food", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Escanear código de barras",
+      "short_name": "Escanear",
+      "url": "/?tab=scan",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Código + Foto de etiqueta",
+      "short_name": "Código + Foto",
+      "url": "/?tab=label",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Opiniones y ayuda",
+      "short_name": "Opiniones",
+      "url": "/?tab=feedback",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

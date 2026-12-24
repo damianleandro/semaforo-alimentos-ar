@@ -1,0 +1,36 @@
+{
+  "started_at": "2026-12-24T13:12:20.157293+00:00",
+  "finished_at": "2026-12-24T13:12:59.536204+00:00",
+  "date": "2026-12-24",
+  "mode": "daily",
+  "total_priced_barcodes": 700,
+  "chains": {
+    "jumbo": {
+      "cadena": "Jumbo AR",
+      "robots_allowed": true,
+      "requests": 12,
+      "products_seen": 600,
+      "prices_captured": 594,
+      "prices_rejected_glitch": 6,
+      "errors": []
+    },
+    "carrefour": {
+      "cadena": "Carrefour AR",
+      "robots_allowed": true,
+      "requests": 6,
+      "products_seen": 150,
+      "prices_captured": 150,
+      "prices_rejected_glitch": 0,
+      "errors": []
+    }
+  },
+  "sepa_precios_claros": {
+    "ok": false,
+    "error": "URLError: <urlopen error timed out>"
+  },
+  "open_food_facts_deltas": {
+    "ok": true,
+    "available_deltas": 13,
+    "latest_delta": "openfoodfacts_products_1796971669_1797057873.json.gz"
+  }
+}

@@ -483,6 +483,96 @@ export function createApp(deps = {}) {
     res.json(rulesConfig);
   });
 
+  // Daily reference price snapshot (zero fabrication; loaded lazily from data/daily_prices_snapshot.json)
+  const dailyPricesPath = path.join(__dirname, 'data', 'daily_prices_snapshot.json');
+  const dailyStatusPath = path.join(__dirname, 'data', 'daily_scrape_status.json');
+  let pricesCache = { mtimeMs: -1, items: {}, meta: null };
+  let statusCache = { mtimeMs: -1, payload: null };
+
+  function loadDailyPrices() {
+    try {
+      if (!fs.existsSync(dailyPricesPath)) return { items: {}, meta: null };
+      const st = fs.statSync(dailyPricesPath);
+      if (st.mtimeMs === pricesCache.mtimeMs) return pricesCache;
+      const parsed = JSON.parse(fs.readFileSync(dailyPricesPath, 'utf8'));
+      pricesCache = {
+        mtimeMs: st.mtimeMs,
+        items: parsed && typeof parsed.items === 'object' && parsed.items ? parsed.items : {},
+        meta: {
+          updated_at: parsed?.updated_at || null,
+          date: parsed?.date || null,
+          currency: parsed?.currency || 'ARS',
+          count: Number(parsed?.count || 0),
+          attribution: parsed?.attribution || ''
+        }
+      };
+      return pricesCache;
+    } catch {
+      return { items: {}, meta: null };
+    }
+  }
+
+  function loadDailyScrapeStatus() {
+    try {
+      if (!fs.existsSync(dailyStatusPath)) return null;
+      const st = fs.statSync(dailyStatusPath);
+      if (st.mtimeMs === statusCache.mtimeMs) return statusCache.payload;
+      statusCache = {
+        mtimeMs: st.mtimeMs,
+        payload: JSON.parse(fs.readFileSync(dailyStatusPath, 'utf8'))
+      };
+      return statusCache.payload;
+    } catch {
+      return null;
+    }
+  }
+
+  function attachPriceReference(product) {
+    if (!product || !product.codigo_barras) return product;
+    const { items } = loadDailyPrices();
+    const variants = getBarcodeVariants(String(product.codigo_barras));
+    for (const code of variants) {
+      const ref = items[code];
+      if (ref && Number(ref.precio_ars) > 0) {
+        return {
+          ...product,
+          precio_referencia: {
+            precio_ars: ref.precio_ars,
+            min_ars: ref.min_ars,
+            max_ars: ref.max_ars,
+            cadena: ref.cadena,
+            fecha: ref.fecha,
+            fuente: ref.fuente,
+            ofertas: Array.isArray(ref.ofertas) ? ref.ofertas : []
+          }
+        };
+      }
+    }
+    return product;
+  }
+
+  app.get('/api/prices/status', (_req, res) => {
+    const status = loadDailyScrapeStatus();
+    if (!status) {
+      return res.status(404).json({ ok: false, message: 'Todavía no hay una corrida diaria registrada.' });
+    }
+    return res.json({ ok: true, ...status });
+  });
+
+  app.get('/api/prices/:barcode', (req, res) => {
+    const rawParam = String(req.params.barcode || '').trim();
+    if (!/^\d{8,14}$/.test(rawParam)) {
+      return res.status(400).json({ error: 'Ingresá un código de barras válido (8 a 14 dígitos).' });
+    }
+    const { items } = loadDailyPrices();
+    for (const code of getBarcodeVariants(rawParam)) {
+      if (items[code]) {
+        return res.json({ found: true, price: items[code] });
+      }
+    }
+    return res.status(404).json({ found: false, codigo_barras: rawParam });
+  });
+
   // List reference products or search by accent-insensitive tokens (Firestore array-contains + Search-a-licious fallback)
   app.get('/api/products', async (req, res) => {
     const rawQ = String(req.query.q || '').trim();
@@ -776,7 +866,7 @@ export function createApp(deps = {}) {
     try {
       const cachedProduct = productCache.get(barcode, nowFn());
       if (cachedProduct !== undefined) {
-        return res.json({ found: true, product: cachedProduct, cached: true });
+        return res.json({ found: true, product: attachPriceReference(cachedProduct), cached: true });
       }
 
       await ensureBaseCatalogSeeded();
@@ -790,14 +880,14 @@ export function createApp(deps = {}) {
             const docData = docSnap.data();
             productCache.set(barcode, docData, nowFn());
             productCache.set(code, docData, nowFn());
-            return res.json({ found: true, product: docData, cached: true });
+            return res.json({ found: true, product: attachPriceReference(docData), cached: true });
           }
         }
       } else {
         const baseMatch = baseProducts.find((p) => variants.includes(p.codigo_barras));
         if (baseMatch) {
           productCache.set(barcode, baseMatch, nowFn());
-          return res.json({ found: true, product: baseMatch, cached: true });
+          return res.json({ found: true, product: attachPriceReference(baseMatch), cached: true });
         }
       }
 
@@ -823,7 +913,7 @@ export function createApp(deps = {}) {
         } else if (!isGenericProductName(externalProduct.nombre_producto)) {
           productCache.set(barcode, externalProduct, nowFn());
         }
-        return res.json({ found: true, product: externalProduct, cached: false });
+        return res.json({ found: true, product: attachPriceReference(externalProduct), cached: false });
       }
 
       return res.status(404).json({
@@ -1081,7 +1171,11 @@ export function createApp(deps = {}) {
       app.use(
         express.static(distDir, {
           setHeaders: (res, filePath) => {
-            if (filePath.endsWith('index.html')) {
+            if (
+              filePath.endsWith('index.html') ||
+              filePath.endsWith('sw.js') ||
+              filePath.endsWith('manifest.webmanifest')
+            ) {
               res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
             }
           }

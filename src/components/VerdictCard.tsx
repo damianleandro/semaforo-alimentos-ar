@@ -176,6 +176,27 @@ export const VerdictCard: React.FC<VerdictCardProps> = ({
           <span>{verdict.practicalSuggestion}</span>
         </div>
 
+        {product.precio_referencia && product.precio_referencia.precio_ars > 0 && (
+          <div className="price-ref-box" role="note">
+            <div className="price-ref-main">
+              <strong>Precio de referencia:</strong>{' '}
+              <span className="price-ref-amount">
+                ${Math.round(product.precio_referencia.precio_ars).toLocaleString('es-AR')}
+              </span>
+              {product.precio_referencia.min_ars !== product.precio_referencia.max_ars && (
+                <span className="price-ref-range">
+                  {' '}(rango ${Math.round(product.precio_referencia.min_ars).toLocaleString('es-AR')} – $
+                  {Math.round(product.precio_referencia.max_ars).toLocaleString('es-AR')})
+                </span>
+              )}
+            </div>
+            <div className="price-ref-meta">
+              {product.precio_referencia.cadena} · Actualizado {product.precio_referencia.fecha}
+              {' · '}Valor orientativo sujeto a sucursal y promociones.
+            </div>
+          </div>
+        )}
+
         {verdict.levothyroxineAlert && (
           <div className="levotiroxina-box" role="note">
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>

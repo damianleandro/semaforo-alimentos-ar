@@ -1396,3 +1396,182 @@ dialog h1 {
   border: 3px solid var(--yellow-border);
   color: var(--yellow-ink);
 }
+
+/* === Mobile Web App / PWA, Safe Areas, Bottom Nav & Reference Prices === */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+.install-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  margin-block-end: 1rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.install-banner.install-warning {
+  background: var(--yellow-card);
+  border-color: var(--yellow-border);
+  color: var(--yellow-ink);
+}
+
+.install-banner.install-success {
+  background: var(--green-card);
+  border-color: var(--green-border);
+  color: var(--green-ink);
+}
+
+.install-banner-body {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+}
+
+.install-banner-sub {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.install-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.install-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+}
+
+.install-close-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* Daily Reference Price Card */
+.price-ref-box {
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+  border: 2px solid #1d4ed8;
+  border-inline-start-width: 8px;
+  color: #1e3a8a;
+}
+
+.price-ref-main {
+  font-size: 1.02rem;
+}
+
+.price-ref-amount {
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.price-ref-range {
+  font-size: 0.88rem;
+  color: #1e40af;
+}
+
+.price-ref-meta {
+  font-size: 0.82rem;
+  margin-top: 0.25rem;
+  color: #1e40af;
+}
+
+/* Mobile-first Fixed Bottom Navigation Bar (<= 640px) */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell {
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Hide top tab bar on phones since fixed bottom bar handles navigation ergonomically */
+  .tabs-nav {
+    display: none;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding-top: 0.4rem;
+    padding-bottom: max(0.45rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(0.4rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.4rem, env(safe-area-inset-right, 0px));
+    background: var(--surface);
+    border-top: 3px solid var(--border-strong);
+    box-shadow: 0 -4px 18px rgba(20, 33, 29, 0.12);
+  }
+
+  .mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    min-width: 0;
+    min-height: 58px;
+    padding: 0.35rem 0.2rem;
+    border-radius: var(--radius-sm);
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .mobile-nav-btn.is-active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary-hover);
+  }
+}
+
+@media (forced-colors: active) {
+  .mobile-bottom-nav,
+  .install-banner,
+  .price-ref-box {
+    border: 2px solid CanvasText;
+  }
+  .mobile-nav-btn.is-active {
+    outline: 3px solid Highlight;
+  }
+}

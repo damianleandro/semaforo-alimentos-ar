@@ -6,7 +6,8 @@ dist/
 coverage/
 *.tsbuildinfo
 data/staging/
-scripts/
+scripts/*
+!scripts/daily_scrape_prices.py
 *.jsonl
 *.parquet
 *.csv.gz

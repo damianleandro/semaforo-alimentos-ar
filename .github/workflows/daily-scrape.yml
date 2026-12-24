@@ -1,0 +1,52 @@
+name: Scraping diario de precios y productos AR
+
+on:
+  schedule:
+    # Todos los días a las 07:00 UTC (04:00 AM hora Argentina)
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Modo de ejecución (daily o quick)"
+        required: false
+        default: "daily"
+        type: choice
+        options:
+          - daily
+          - quick
+
+permissions:
+  contents: write
+
+jobs:
+  daily-scrape:
+    name: Actualizar precios y deltas diarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ejecutar scraping diario respetuoso (Jumbo, Carrefour, SEPA y OFF deltas)
+        env:
+          SCRAPE_MODE: ${{ github.event.inputs.mode || 'daily' }}
+        run: |
+          python3 scripts/daily_scrape_prices.py --mode "$SCRAPE_MODE" --delay 0.75
+
+      - name: Guardar snapshot actualizado en el repositorio
+        run: |
+          if git diff --quiet data/daily_prices_snapshot.json data/daily_scrape_status.json; then
+            echo "Sin cambios en snapshots diarios."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily_prices_snapshot.json data/daily_scrape_status.json
+          git commit -m "chore(data): actualizar snapshot diario de precios y fuentes AR ($(date -u +%Y-%m-%d))"
+          git push

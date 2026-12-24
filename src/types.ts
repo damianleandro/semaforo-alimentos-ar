@@ -36,6 +36,24 @@ export type ProductSource =
   | 'foto_ocr'
   | 'manual';
 
+export interface PriceOffer {
+  cadena: string;
+  precio_ars: number;
+  precio_lista_ars?: number | null;
+  fecha: string;
+  fuente: string;
+}
+
+export interface PriceReference {
+  precio_ars: number;
+  min_ars: number;
+  max_ars: number;
+  cadena: string;
+  fecha: string;
+  fuente: string;
+  ofertas?: PriceOffer[];
+}
+
 export interface ProductData {
   codigo_barras: string;
   nombre_producto: string;
@@ -61,6 +79,7 @@ export interface ProductData {
   estado_nutricion?: 'ok' | 'faltante' | 'cuarentena_porcion' | 'outlier_descartado';
   estado_revision?: 'verificado' | 'pendiente_revision';
   fecha_actualizacion?: string;
+  precio_referencia?: PriceReference | null;
 }
 
 export interface LabelPrefill {
