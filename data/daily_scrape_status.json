@@ -1,17 +1,17 @@
 {
-  "started_at": "2026-12-24T13:12:20.157293+00:00",
-  "finished_at": "2026-12-24T13:12:59.536204+00:00",
-  "date": "2026-12-24",
+  "started_at": "2026-12-25T14:22:40.318670+00:00",
+  "finished_at": "2026-12-25T14:23:19.477288+00:00",
+  "date": "2026-12-25",
   "mode": "daily",
-  "total_priced_barcodes": 700,
+  "total_priced_barcodes": 733,
   "chains": {
     "jumbo": {
       "cadena": "Jumbo AR",
       "robots_allowed": true,
       "requests": 12,
       "products_seen": 600,
-      "prices_captured": 594,
-      "prices_rejected_glitch": 6,
+      "prices_captured": 600,
+      "prices_rejected_glitch": 0,
       "errors": []
     },
     "carrefour": {
@@ -31,6 +31,6 @@
   "open_food_facts_deltas": {
     "ok": true,
     "available_deltas": 13,
-    "latest_delta": "openfoodfacts_products_1796971669_1797057873.json.gz"
+    "latest_delta": "openfoodfacts_products_1797057873_1797143669.json.gz"
   }
 }
