@@ -1,17 +1,17 @@
 {
-  "started_at": "2026-12-28T17:20:56.731520+00:00",
-  "finished_at": "2026-12-28T17:21:24.438117+00:00",
-  "date": "2026-12-28",
+  "started_at": "2026-12-29T15:29:52.709556+00:00",
+  "finished_at": "2026-12-29T15:30:18.251316+00:00",
+  "date": "2026-12-29",
   "mode": "daily",
-  "total_priced_barcodes": 788,
+  "total_priced_barcodes": 807,
   "chains": {
     "jumbo": {
       "cadena": "Jumbo AR",
       "robots_allowed": true,
       "requests": 12,
       "products_seen": 600,
-      "prices_captured": 599,
-      "prices_rejected_glitch": 1,
+      "prices_captured": 596,
+      "prices_rejected_glitch": 4,
       "errors": []
     },
     "carrefour": {
@@ -19,23 +19,18 @@
       "robots_allowed": true,
       "requests": 6,
       "products_seen": 150,
-      "prices_captured": 150,
-      "prices_rejected_glitch": 0,
+      "prices_captured": 149,
+      "prices_rejected_glitch": 1,
       "errors": []
     }
   },
   "sepa_precios_claros": {
-    "ok": true,
-    "resources_count": 9,
-    "latest": {
-      "name": "Lunes",
-      "last_modified": "2026-12-28T16:19:25.950516",
-      "url": "https://datos.produccion.gob.ar/dataset/6f47ec76-d1ce-4e34-a7e1-621fe9b1d0b5/resource/0a9069a9-06e8-4f98-874d-da5578693290/download/sepa_lunes.zip"
-    }
+    "ok": false,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
   },
   "open_food_facts_deltas": {
     "ok": true,
     "available_deltas": 13,
-    "latest_delta": "openfoodfacts_products_1797317257_1797403872.json.gz"
+    "latest_delta": "openfoodfacts_products_1797403872_1797490080.json.gz"
   }
 }
