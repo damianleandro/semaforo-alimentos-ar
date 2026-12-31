@@ -1,17 +1,17 @@
 {
-  "started_at": "2026-12-30T14:46:01.444849+00:00",
-  "finished_at": "2026-12-30T14:46:25.810643+00:00",
-  "date": "2026-12-30",
+  "started_at": "2026-12-31T14:57:47.882524+00:00",
+  "finished_at": "2026-12-31T14:58:24.743947+00:00",
+  "date": "2026-12-31",
   "mode": "daily",
-  "total_priced_barcodes": 827,
+  "total_priced_barcodes": 847,
   "chains": {
     "jumbo": {
       "cadena": "Jumbo AR",
       "robots_allowed": true,
       "requests": 12,
       "products_seen": 600,
-      "prices_captured": 597,
-      "prices_rejected_glitch": 3,
+      "prices_captured": 599,
+      "prices_rejected_glitch": 1,
       "errors": []
     },
     "carrefour": {
@@ -19,18 +19,18 @@
       "robots_allowed": true,
       "requests": 6,
       "products_seen": 150,
-      "prices_captured": 149,
-      "prices_rejected_glitch": 1,
+      "prices_captured": 150,
+      "prices_rejected_glitch": 0,
       "errors": []
     }
   },
   "sepa_precios_claros": {
     "ok": false,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
+    "error": "URLError: <urlopen error timed out>"
   },
   "open_food_facts_deltas": {
     "ok": true,
     "available_deltas": 13,
-    "latest_delta": "openfoodfacts_products_1797490080_1797576261.json.gz"
+    "latest_delta": "openfoodfacts_products_1797576261_1797662784.json.gz"
   }
 }
