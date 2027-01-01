@@ -1,9 +1,9 @@
 {
-  "started_at": "2026-12-31T14:57:47.882524+00:00",
-  "finished_at": "2026-12-31T14:58:24.743947+00:00",
-  "date": "2026-12-31",
+  "started_at": "2027-01-01T15:27:19.899136+00:00",
+  "finished_at": "2027-01-01T15:28:04.679399+00:00",
+  "date": "2027-01-01",
   "mode": "daily",
-  "total_priced_barcodes": 847,
+  "total_priced_barcodes": 852,
   "chains": {
     "jumbo": {
       "cadena": "Jumbo AR",
@@ -31,6 +31,6 @@
   "open_food_facts_deltas": {
     "ok": true,
     "available_deltas": 13,
-    "latest_delta": "openfoodfacts_products_1797576261_1797662784.json.gz"
+    "latest_delta": "openfoodfacts_products_1797662784_1797749559.json.gz"
   }
 }
